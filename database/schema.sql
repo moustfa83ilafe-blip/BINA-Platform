@@ -1,4 +1,3 @@
-تم
 -- =====================================================
 -- BINA PLATFORM 1.0
 -- Integrated Facility Management Platform
