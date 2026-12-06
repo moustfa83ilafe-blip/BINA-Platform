@@ -1,5 +1,5 @@
 
-import uuid
+impo uuid
 
 from datetime import datetime, date
 from sqlalchemy import (
