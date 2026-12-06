@@ -50,7 +50,8 @@ def api_info():
             "Organizations"
         ]
     }
-from app.routers import organizations, buildings, spaces, assests
+from app.routers import organizations, buildings, spaces, assests, maintenance, work_orders
+    
 app.include_router(
     buildings.router,
     prefix="/api/v1"
@@ -61,5 +62,14 @@ app.include_router(
 )
 app.include_router(
     assets.router,
+    prefix="/api/v1"
+)
+app.include_router(
+    maintenance.router,
+    prefix="/api/v1"
+)
+
+app.include_router(
+    work_orders.router,
     prefix="/api/v1"
 )
