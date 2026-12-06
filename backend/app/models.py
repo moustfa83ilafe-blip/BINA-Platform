@@ -96,39 +96,57 @@ class Building(Base):
     operational_status: Mapped[str] = mapped_column(
         String(30), default="active"
     )
-
-
 class Asset(Base):
     __tablename__ = "assets"
     __table_args__ = {"schema": "bina"}
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True,
+        UUID(as_uuid=True),
+        primary_key=True,
         default=uuid.uuid4
     )
-    organization_id: Mapped[uuid.UUID] = mapped_column(
+
+    building_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("bina.organizations.id"),
+        ForeignKey("bina.buildings.id"),
         nullable=False
     )
-    building_id: Mapped[uuid.UUID | None] = mapped_column(
+
+    space_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("bina.buildings.id")
+        ForeignKey("bina.building_spaces.id"),
+        nullable=True
     )
-    asset_code: Mapped[str] = mapped_column(String(80))
-    name_ar: Mapped[str] = mapped_column(String(200))
+
+    asset_code: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False
+    )
+
+    name_ar: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False
+    )
+
     name_en: Mapped[str | None] = mapped_column(String(200))
     name_fr: Mapped[str | None] = mapped_column(String(200))
+
     category: Mapped[str | None] = mapped_column(String(100))
     manufacturer: Mapped[str | None] = mapped_column(String(150))
-    model: Mapped[str | None] = mapped_column(String(150))
+    model_number: Mapped[str | None] = mapped_column(String(100))
     serial_number: Mapped[str | None] = mapped_column(String(150))
+
     purchase_date: Mapped[date | None] = mapped_column(Date)
+    warranty_expiry: Mapped[date | None] = mapped_column(Date)
+
     asset_status: Mapped[str] = mapped_column(
-        String(30), default="operational"
+        String(30),
+        default="operational"
     )
-    criticality: Mapped[str] = mapped_column(
-        String(30), default="medium"
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
     )
 
 
