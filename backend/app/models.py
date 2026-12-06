@@ -155,40 +155,111 @@ class MaintenanceRequest(Base):
     __table_args__ = {"schema": "bina"}
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True,
+        UUID(as_uuid=True),
+        primary_key=True,
         default=uuid.uuid4
     )
-    organization_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("bina.organizations.id"),
-        nullable=False
-    )
+
     building_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("bina.buildings.id"),
         nullable=False
     )
+
     asset_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("bina.assets.id")
-    )
-    requester_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("bina.users.id")
-    )
-    request_number: Mapped[str] = mapped_column(String(50))
-    title_ar: Mapped[str] = mapped_column(String(250))
-    title_en: Mapped[str | None] = mapped_column(String(250))
-    title_fr: Mapped[str | None] = mapped_column(String(250))
-    description: Mapped[str | None] = mapped_column(Text)
-    priority: Mapped[str] = mapped_column(
-        String(20), default="normal"
-    )
-    request_status: Mapped[str] = mapped_column(
-        String(30), default="open"
-    )
-    requested_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
+        UUID(as_uuid=True),
+        ForeignKey("bina.assets.id"),
+        nullable=True
     )
 
+    request_number: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False
+    )
+
+    title: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False
+    )
+
+    description: Mapped[str | None] = mapped_column(Text)
+
+    priority: Mapped[str] = mapped_column(
+        String(30),
+        default="medium"
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30),
+        default="open"
+    )
+
+    reported_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.users.id"),
+        nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+    
+
+class MaintenanceRequest(Base):
+    __tablename__ = "maintenance_requests"
+    __table_args__ = {"schema": "bina"}
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4
+    )
+
+    building_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.buildings.id"),
+        nullable=False
+    )
+
+    asset_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.assets.id"),
+        nullable=True
+    )
+
+    request_number: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False
+    )
+
+    title: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False
+    )
+
+    description: Mapped[str | None] = mapped_column(Text)
+
+    priority: Mapped[str] = mapped_column(
+        String(30),
+        default="medium"
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30),
+        default="open"
+    )
+
+    reported_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.users.id"),
+        nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
 
 class WorkOrder(Base):
     __tablename__ = "work_orders"
@@ -207,6 +278,7 @@ class WorkOrder(Base):
         UUID(as_uuid=True),
         ForeignKey("bina.maintenance_requests.id")
     )
+    
     building_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("bina.buildings.id"),
