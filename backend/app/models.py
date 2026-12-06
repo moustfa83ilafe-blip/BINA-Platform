@@ -148,65 +148,9 @@ class Asset(Base):
         DateTime(timezone=True),
         server_default=func.now()
     )
-
-
-class MaintenanceRequest(Base):
-    __tablename__ = "maintenance_requests"
-    __table_args__ = {"schema": "bina"}
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4
-    )
-
-    building_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("bina.buildings.id"),
-        nullable=False
-    )
-
-    asset_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("bina.assets.id"),
-        nullable=True
-    )
-
-    request_number: Mapped[str] = mapped_column(
-        String(50),
-        nullable=False
-    )
-
-    title: Mapped[str] = mapped_column(
-        String(200),
-        nullable=False
-    )
-
-    description: Mapped[str | None] = mapped_column(Text)
-
-    priority: Mapped[str] = mapped_column(
-        String(30),
-        default="medium"
-    )
-
-    status: Mapped[str] = mapped_column(
-        String(30),
-        default="open"
-    )
-
-    reported_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("bina.users.id"),
-        nullable=True
-    )
-
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now()
-    )
     
+    class MaintenanceRequest(Base)
 
-class MaintenanceRequest(Base):
     __tablename__ = "maintenance_requests"
     __table_args__ = {"schema": "bina"}
 
@@ -261,60 +205,74 @@ class MaintenanceRequest(Base):
         server_default=func.now()
     )
 
+
+   
 class WorkOrder(Base):
     __tablename__ = "work_orders"
     __table_args__ = {"schema": "bina"}
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True,
+        UUID(as_uuid=True),
+        primary_key=True,
         default=uuid.uuid4
     )
-    organization_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("bina.organizations.id"),
-        nullable=False
-    )
+
     request_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("bina.maintenance_requests.id")
+        ForeignKey("bina.maintenance_requests.id"),
+        nullable=True
     )
-    
+
     building_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("bina.buildings.id"),
         nullable=False
     )
+
     asset_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("bina.assets.id")
+        UUID(as_uuid=True),
+        ForeignKey("bina.assets.id"),
+        nullable=True
     )
-    assigned_to: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("bina.users.id")
+
+    work_order_number: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False
     )
-    work_order_number: Mapped[str] = mapped_column(String(50))
-    title_ar: Mapped[str] = mapped_column(String(250))
-    title_en: Mapped[str | None] = mapped_column(String(250))
-    title_fr: Mapped[str | None] = mapped_column(String(250))
+
+    title: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False
+    )
+
     description: Mapped[str | None] = mapped_column(Text)
-    work_type: Mapped[str] = mapped_column(String(40))
+
+    assigned_to: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.users.id"),
+        nullable=True
+    )
+
     priority: Mapped[str] = mapped_column(
-        String(20), default="normal"
+        String(30),
+        default="medium"
     )
+
     status: Mapped[str] = mapped_column(
-        String(30), default="pending"
+        String(30),
+        default="pending"
     )
-    scheduled_start: Mapped[datetime | None] = mapped_column(
+
+    scheduled_date: Mapped[date | None] = mapped_column(Date)
+    completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )
-    scheduled_end: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
     )
-    labor_cost: Mapped[float] = mapped_column(
-        Numeric(14, 2), default=0
-    )
-    material_cost: Mapped[float] = mapped_column(
-        Numeric(14, 2), default=0
-    )
-    
+ 
 class BuildingSpace(Base):
     __tablename__ = "building_spaces"
     __table_args__ = {"schema": "bina"}
