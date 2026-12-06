@@ -316,3 +316,53 @@ class BuildingSpace(Base):
         server_default=func.now()
     )
     
+class InventoryItem(Base):
+    __tablename__ = "inventory_items"
+    __table_args__ = {"schema": "bina"}
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4
+    )
+
+    item_code: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False
+    )
+
+    name_ar: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False
+    )
+
+    name_en: Mapped[str | None] = mapped_column(String(200))
+    name_fr: Mapped[str | None] = mapped_column(String(200))
+
+    category: Mapped[str | None] = mapped_column(String(100))
+    unit: Mapped[str] = mapped_column(
+        String(30),
+        default="piece"
+    )
+
+    quantity: Mapped[float] = mapped_column(
+        Numeric(12, 2),
+        default=0
+    )
+
+    minimum_quantity: Mapped[float] = mapped_column(
+        Numeric(12, 2),
+        default=0
+    )
+
+    unit_cost: Mapped[float] = mapped_column(
+        Numeric(12, 2),
+        default=0
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+    
+    
