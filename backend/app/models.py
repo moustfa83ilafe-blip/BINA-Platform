@@ -364,5 +364,25 @@ class InventoryItem(Base):
         DateTime(timezone=True),
         server_default=func.now()
     )
-    
+    class WorkOrderMaterial(Base):
+    __tablename__ = "work_order_materials"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+
+    work_order_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("work_orders.id"),
+        nullable=False
+    )
+
+    inventory_item_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("inventory_items.id"),
+        nullable=False
+    )
+
+    quantity_used = Column(Numeric(14, 2), nullable=False)
+    unit_cost = Column(Numeric(14, 2), default=0)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
     
