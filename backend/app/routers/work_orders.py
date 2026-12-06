@@ -3,9 +3,10 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.database import get_db
-from app.models import WorkOrder, Building, Asset
+from app.models import WorkOrder
 from app.schemas.work_order import (
     WorkOrderCreate,
     WorkOrderResponse
@@ -17,61 +18,85 @@ router = APIRouter(
 )
 
 
-@router.post("/", response_model=WorkOrderResponse)
+@router.post(
+    "/",
+    response_model=WorkOrderResponse,
+    status_code=201
+)
 def create_work_order(
     data: WorkOrderCreate,
     db: Session = Depends(get_db)
 ):
-    building = db.query(Building).filter(
-        Building.id == data.building_id
-    ).first()
-
-    if not building:
-        raise HTTPException(404, "Building not found")
-
-    if data.asset_id:
-        asset = db.query(Asset).filter(
-            Asset.id == data.asset_id,
-            Asset.building_id == data.building_id
-        ).first()
-
-        if not asset:
-            raise HTTPException(404, "Asset not found in building")
-
     work_order = WorkOrder(**data.model_dump())
 
     db.add(work_order)
-    db.commit()
-    db.refresh(work_order)
+
+    try:
+        db.commit()
+        db.refresh(work_order)
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Invalid organization, building, request, "
+                "asset, or assigned user relationship. "
+                "Check the work order data."
+            )
+        )
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Database error while creating work order"
+        )
 
     return work_order
 
 
-@router.get("/", response_model=list[WorkOrderResponse])
+@router.get(
+    "/",
+    response_model=list[WorkOrderResponse]
+)
 def get_work_orders(
-    building_id: UUID = None,
+    organization_id: UUID,
+    building_id: UUID | None = None,
     db: Session = Depends(get_db)
 ):
-    query = db.query(WorkOrder)
+    query = db.query(WorkOrder).filter(
+        WorkOrder.organization_id == organization_id
+    )
 
-    if building_id:
+    if building_id is not None:
         query = query.filter(
             WorkOrder.building_id == building_id
         )
 
-    return query.all()
+    return query.order_by(
+        WorkOrder.created_at.desc()
+    ).all()
 
 
-@router.get("/{work_order_id}", response_model=WorkOrderResponse)
+@router.get(
+    "/{work_order_id}",
+    response_model=WorkOrderResponse
+)
 def get_work_order(
     work_order_id: UUID,
+    organization_id: UUID,
     db: Session = Depends(get_db)
 ):
     work_order = db.query(WorkOrder).filter(
-        WorkOrder.id == work_order_id
+        WorkOrder.id == work_order_id,
+        WorkOrder.organization_id == organization_id
     ).first()
 
-    if not work_order:
-        raise HTTPException(404, "Work order not found")
+    if work_order is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Work order not found"
+        )
 
     return work_order
