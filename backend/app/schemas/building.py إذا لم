@@ -1,6 +1,7 @@
 
 from uuid import UUID
 from decimal import Decimal
+from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -8,18 +9,64 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class BuildingBase(BaseModel):
     organization_id: UUID
-    building_code: str = Field(min_length=1, max_length=50)
-    name_ar: str = Field(min_length=1, max_length=200)
 
-    name_en: Optional[str] = None
-    name_fr: Optional[str] = None
+    building_code: str = Field(
+        min_length=1,
+        max_length=50
+    )
 
-    building_type: Optional[str] = None
-    city: Optional[str] = None
-    total_area: Optional[Decimal] = None
+    name_ar: str = Field(
+        min_length=1,
+        max_length=200
+    )
 
-    number_of_floors: int = Field(default=1, ge=1)
-    operational_status: str = "active"
+    name_en: Optional[str] = Field(
+        default=None,
+        max_length=200
+    )
+
+    name_fr: Optional[str] = Field(
+        default=None,
+        max_length=200
+    )
+
+    building_type: Optional[str] = Field(
+        default=None,
+        max_length=100
+    )
+
+    address: Optional[str] = None
+
+    city: Optional[str] = Field(
+        default=None,
+        max_length=100
+    )
+
+    country: Optional[str] = Field(
+        default=None,
+        max_length=100
+    )
+
+    total_area: Optional[Decimal] = Field(
+        default=None,
+        ge=0
+    )
+
+    number_of_floors: int = Field(
+        default=1,
+        ge=1
+    )
+
+    construction_year: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=9999
+    )
+
+    operational_status: str = Field(
+        default="active",
+        max_length=30
+    )
 
 
 class BuildingCreate(BuildingBase):
@@ -28,5 +75,7 @@ class BuildingCreate(BuildingBase):
 
 class BuildingResponse(BuildingBase):
     id: UUID
+    created_at: datetime
+    updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
