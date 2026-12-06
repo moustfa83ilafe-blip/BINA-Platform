@@ -1,0 +1,227 @@
+
+import uuid
+
+from datetime import datetime, date
+from sqlalchemy import (
+    String, Text, Boolean, Integer, Numeric,
+    Date, DateTime, ForeignKey, func
+)
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .database import Base
+
+
+# ==========================================
+# BINA PLATFORM - DATABASE MODELS
+# Schema: bina
+# ==========================================
+
+
+class Organization(Base):
+    __tablename__ = "organizations"
+    __table_args__ = {"schema": "bina"}
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True,
+        default=uuid.uuid4
+    )
+    code: Mapped[str] = mapped_column(
+        String(50), unique=True, nullable=False
+    )
+    name_ar: Mapped[str] = mapped_column(String(200))
+    name_en: Mapped[str | None] = mapped_column(String(200))
+    name_fr: Mapped[str | None] = mapped_column(String(200))
+    organization_type: Mapped[str] = mapped_column(String(50))
+    email: Mapped[str | None] = mapped_column(String(150))
+    phone: Mapped[str | None] = mapped_column(String(30))
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = {"schema": "bina"}
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True,
+        default=uuid.uuid4
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.organizations.id"),
+        nullable=False
+    )
+    full_name_ar: Mapped[str] = mapped_column(String(200))
+    full_name_en: Mapped[str | None] = mapped_column(String(200))
+    full_name_fr: Mapped[str | None] = mapped_column(String(200))
+    email: Mapped[str] = mapped_column(String(150))
+    password_hash: Mapped[str] = mapped_column(Text)
+    role: Mapped[str] = mapped_column(String(50), default="staff")
+    preferred_language: Mapped[str] = mapped_column(
+        String(5), default="ar"
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True
+    )
+
+
+class Building(Base):
+    __tablename__ = "buildings"
+    __table_args__ = {"schema": "bina"}
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True,
+        default=uuid.uuid4
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.organizations.id"),
+        nullable=False
+    )
+    building_code: Mapped[str] = mapped_column(String(50))
+    name_ar: Mapped[str] = mapped_column(String(200))
+    name_en: Mapped[str | None] = mapped_column(String(200))
+    name_fr: Mapped[str | None] = mapped_column(String(200))
+    building_type: Mapped[str | None] = mapped_column(String(100))
+    city: Mapped[str | None] = mapped_column(String(100))
+    total_area: Mapped[float | None] = mapped_column(Numeric(14, 2))
+    number_of_floors: Mapped[int] = mapped_column(
+        Integer, default=1
+    )
+    operational_status: Mapped[str] = mapped_column(
+        String(30), default="active"
+    )
+
+
+class Asset(Base):
+    __tablename__ = "assets"
+    __table_args__ = {"schema": "bina"}
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True,
+        default=uuid.uuid4
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.organizations.id"),
+        nullable=False
+    )
+    building_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.buildings.id")
+    )
+    asset_code: Mapped[str] = mapped_column(String(80))
+    name_ar: Mapped[str] = mapped_column(String(200))
+    name_en: Mapped[str | None] = mapped_column(String(200))
+    name_fr: Mapped[str | None] = mapped_column(String(200))
+    category: Mapped[str | None] = mapped_column(String(100))
+    manufacturer: Mapped[str | None] = mapped_column(String(150))
+    model: Mapped[str | None] = mapped_column(String(150))
+    serial_number: Mapped[str | None] = mapped_column(String(150))
+    purchase_date: Mapped[date | None] = mapped_column(Date)
+    asset_status: Mapped[str] = mapped_column(
+        String(30), default="operational"
+    )
+    criticality: Mapped[str] = mapped_column(
+        String(30), default="medium"
+    )
+
+
+class MaintenanceRequest(Base):
+    __tablename__ = "maintenance_requests"
+    __table_args__ = {"schema": "bina"}
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True,
+        default=uuid.uuid4
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.organizations.id"),
+        nullable=False
+    )
+    building_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.buildings.id"),
+        nullable=False
+    )
+    asset_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("bina.assets.id")
+    )
+    requester_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("bina.users.id")
+    )
+    request_number: Mapped[str] = mapped_column(String(50))
+    title_ar: Mapped[str] = mapped_column(String(250))
+    title_en: Mapped[str | None] = mapped_column(String(250))
+    title_fr: Mapped[str | None] = mapped_column(String(250))
+    description: Mapped[str | None] = mapped_column(Text)
+    priority: Mapped[str] = mapped_column(
+        String(20), default="normal"
+    )
+    request_status: Mapped[str] = mapped_column(
+        String(30), default="open"
+    )
+    requested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class WorkOrder(Base):
+    __tablename__ = "work_orders"
+    __table_args__ = {"schema": "bina"}
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True,
+        default=uuid.uuid4
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.organizations.id"),
+        nullable=False
+    )
+    request_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.maintenance_requests.id")
+    )
+    building_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.buildings.id"),
+        nullable=False
+    )
+    asset_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("bina.assets.id")
+    )
+    assigned_to: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("bina.users.id")
+    )
+    work_order_number: Mapped[str] = mapped_column(String(50))
+    title_ar: Mapped[str] = mapped_column(String(250))
+    title_en: Mapped[str | None] = mapped_column(String(250))
+    title_fr: Mapped[str | None] = mapped_column(String(250))
+    description: Mapped[str | None] = mapped_column(Text)
+    work_type: Mapped[str] = mapped_column(String(40))
+    priority: Mapped[str] = mapped_column(
+        String(20), default="normal"
+    )
+    status: Mapped[str] = mapped_column(
+        String(30), default="pending"
+    )
+    scheduled_start: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    scheduled_end: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    labor_cost: Mapped[float] = mapped_column(
+        Numeric(14, 2), default=0
+    )
+    material_cost: Mapped[float] = mapped_column(
+        Numeric(14, 2), default=0
+    )
+
