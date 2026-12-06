@@ -1,5 +1,7 @@
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from uuid import UUID
 
 from app.database import get_db
@@ -15,7 +17,11 @@ router = APIRouter(
 )
 
 
-@router.post("/", response_model=WorkOrderMaterialResponse)
+@router.post(
+    "/",
+    response_model=WorkOrderMaterialResponse,
+    status_code=201
+)
 def create_material(
     data: WorkOrderMaterialCreate,
     db: Session = Depends(get_db)
@@ -27,24 +33,34 @@ def create_material(
     try:
         db.commit()
         db.refresh(material)
-    except Exception:
+
+    except IntegrityError:
         db.rollback()
         raise HTTPException(
-            status_code=400,
-            detail="Could not save work order material"
+            status_code=409,
+            detail=(
+                "Invalid organization, work order, "
+                "or inventory item relationship"
+            )
         )
 
     return material
 
 
-@router.get("/", response_model=list[WorkOrderMaterialResponse])
+@router.get(
+    "/",
+    response_model=list[WorkOrderMaterialResponse]
+)
 def get_materials(
+    organization_id: UUID,
     work_order_id: UUID | None = None,
     db: Session = Depends(get_db)
 ):
-    query = db.query(WorkOrderMaterial)
+    query = db.query(WorkOrderMaterial).filter(
+        WorkOrderMaterial.organization_id == organization_id
+    )
 
-    if work_order_id:
+    if work_order_id is not None:
         query = query.filter(
             WorkOrderMaterial.work_order_id == work_order_id
         )
@@ -52,16 +68,21 @@ def get_materials(
     return query.all()
 
 
-@router.get("/{material_id}", response_model=WorkOrderMaterialResponse)
+@router.get(
+    "/{material_id}",
+    response_model=WorkOrderMaterialResponse
+)
 def get_material(
     material_id: UUID,
+    organization_id: UUID,
     db: Session = Depends(get_db)
 ):
     material = db.query(WorkOrderMaterial).filter(
-        WorkOrderMaterial.id == material_id
+        WorkOrderMaterial.id == material_id,
+        WorkOrderMaterial.organization_id == organization_id
     ).first()
 
-    if not material:
+    if material is None:
         raise HTTPException(
             status_code=404,
             detail="Material not found"
