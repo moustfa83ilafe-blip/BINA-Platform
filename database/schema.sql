@@ -1,4 +1,4 @@
-
+تم
 -- =====================================================
 -- BINA PLATFORM 1.0
 -- Integrated Facility Management Platform
@@ -306,6 +306,54 @@ ON notifications(user_id, is_read);
 
 CREATE INDEX idx_audit_logs_org_date
 ON audit_logs(organization_id, created_at DESC);
+
+-- ==========================================
+-- BINA - AUTOMATIC UPDATED_AT TRIGGERS
+-- ==========================================
+
+CREATE OR REPLACE FUNCTION bina.update_modified_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+
+CREATE TRIGGER trg_organizations_updated_at
+BEFORE UPDATE ON bina.organizations
+FOR EACH ROW
+EXECUTE FUNCTION bina.update_modified_column();
+
+
+CREATE TRIGGER trg_users_updated_at
+BEFORE UPDATE ON bina.users
+FOR EACH ROW
+EXECUTE FUNCTION bina.update_modified_column();
+
+
+CREATE TRIGGER trg_buildings_updated_at
+BEFORE UPDATE ON bina.buildings
+FOR EACH ROW
+EXECUTE FUNCTION bina.update_modified_column();
+
+
+CREATE TRIGGER trg_assets_updated_at
+BEFORE UPDATE ON bina.assets
+FOR EACH ROW
+EXECUTE FUNCTION bina.update_modified_column();
+
+
+CREATE TRIGGER trg_work_orders_updated_at
+BEFORE UPDATE ON bina.work_orders
+FOR EACH ROW
+EXECUTE FUNCTION bina.update_modified_column();
+
+
+CREATE TRIGGER trg_inventory_items_updated_at
+BEFORE UPDATE ON bina.inventory_items
+FOR EACH ROW
+EXECUTE FUNCTION bina.update_modified_column();
 
 -- =====================================================
 -- END OF BINA DATABASE SCHEMA 1.0
