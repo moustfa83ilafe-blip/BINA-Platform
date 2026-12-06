@@ -1,0 +1,32 @@
+
+from uuid import UUID
+from decimal import Decimal
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class BuildingBase(BaseModel):
+    organization_id: UUID
+    building_code: str = Field(min_length=1, max_length=50)
+    name_ar: str = Field(min_length=1, max_length=200)
+
+    name_en: Optional[str] = None
+    name_fr: Optional[str] = None
+
+    building_type: Optional[str] = None
+    city: Optional[str] = None
+    total_area: Optional[Decimal] = None
+
+    number_of_floors: int = Field(default=1, ge=1)
+    operational_status: str = "active"
+
+
+class BuildingCreate(BuildingBase):
+    pass
+
+
+class BuildingResponse(BuildingBase):
+    id: UUID
+
+    model_config = ConfigDict(from_attributes=True)
