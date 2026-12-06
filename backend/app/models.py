@@ -224,4 +224,47 @@ class WorkOrder(Base):
     material_cost: Mapped[float] = mapped_column(
         Numeric(14, 2), default=0
     )
+    
+class BuildingSpace(Base):
+    __tablename__ = "building_spaces"
+    __table_args__ = {"schema": "bina"}
 
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4
+    )
+
+    building_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.buildings.id"),
+        nullable=False
+    )
+
+    parent_space_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("bina.building_spaces.id"),
+        nullable=True
+    )
+
+    space_code: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False
+    )
+
+    name_ar: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False
+    )
+
+    name_en: Mapped[str | None] = mapped_column(String(200))
+    name_fr: Mapped[str | None] = mapped_column(String(200))
+    space_type: Mapped[str | None] = mapped_column(String(50))
+    floor_number: Mapped[int | None] = mapped_column(Integer)
+    area: Mapped[float | None] = mapped_column(Numeric(12, 2))
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+    
