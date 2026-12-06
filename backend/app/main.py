@@ -1,25 +1,14 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from datetime import datetime, timezone
 
-# ==========================================
-# BINA PLATFORM 1.0
-# Main Backend Application
-# ==========================================
+from app.routers import organizations
 
 app = FastAPI(
     title="BINA Platform API",
     description="Integrated Facility Management Platform",
-    version="1.0.0",
-    docs_url="/api/docs",
-    redoc_url="/api/redoc"
+    version="1.0.0"
 )
-
-# ==========================================
-# CORS CONFIGURATION
-# Development configuration only
-# ==========================================
 
 app.add_middleware(
     CORSMiddleware,
@@ -29,51 +18,35 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ==========================================
-# ROOT ENDPOINT
-# ==========================================
+app.include_router(
+    organizations.router,
+    prefix="/api/v1"
+)
+
 
 @app.get("/")
-def root():
+def home():
     return {
         "platform": "BINA",
-        "name": "Integrated Facility Management Platform",
-        "version": "1.0.0",
-        "status": "running",
-        "languages": ["ar", "en", "fr"]
+        "message": "Welcome to BINA Platform",
+        "version": "1.0.0"
     }
 
-# ==========================================
-# HEALTH CHECK
-# ==========================================
 
 @app.get("/api/v1/health")
-def health_check():
+def health():
     return {
         "status": "healthy",
-        "service": "BINA Backend",
-        "timestamp": datetime.now(timezone.utc).isoformat()
+        "platform": "BINA"
     }
 
-# ==========================================
-# API INFORMATION
-# ==========================================
 
 @app.get("/api/v1")
-def api_information():
+def api_info():
     return {
         "name": "BINA API",
         "version": "1.0.0",
         "modules": [
-            "organizations",
-            "users",
-            "buildings",
-            "assets",
-            "maintenance",
-            "work_orders",
-            "inventory",
-            "contracts",
-            "notifications",
-            "reports"
+            "Organizations"
         ]
     }
