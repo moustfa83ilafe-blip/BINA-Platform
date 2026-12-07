@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.database import get_db
-from app.models import MaintenanceRequest
+from app.dependencies import get_current_user
+from app.models import MaintenanceRequest, User
 from app.notification_service import notify_roles
 from app.schemas.maintenance import (
     MaintenanceRequestCreate,
@@ -26,9 +27,14 @@ router = APIRouter(
 )
 def create_request(
     data: MaintenanceRequestCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    request = MaintenanceRequest(**data.model_dump())
+    values = data.model_dump()
+    values["organization_id"] = user.organization_id
+    if user.role == "technician":
+        values["requester_id"] = user.id
+    request = MaintenanceRequest(**values)
 
     db.add(request)
     notify_roles(
