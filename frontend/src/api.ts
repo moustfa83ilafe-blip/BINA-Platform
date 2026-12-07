@@ -25,6 +25,7 @@ export type Profile = {
   id: string;
   organization_id: string;
   full_name_ar: string;
+  full_name_en?: string | null;
   email: string;
   role: string;
 };
