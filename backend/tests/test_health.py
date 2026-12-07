@@ -32,7 +32,11 @@ def test_user_and_contract_routes_are_registered():
 def test_initial_migration_created_core_tables():
     inspector = inspect(engine)
     tables = set(inspector.get_table_names(schema="bina"))
-    assert {"organizations", "users", "buildings", "assets", "maintenance_requests", "work_orders", "inventory_items", "contracts"}.issubset(tables)
+    assert {"organizations", "users", "buildings", "building_spaces", "assets", "maintenance_requests", "work_orders", "inventory_items", "work_order_materials", "contracts", "notifications", "audit_logs"}.issubset(tables)
+    building_indexes = {item["name"] for item in inspector.get_indexes("building_spaces", schema="bina")}
+    audit_indexes = {item["name"] for item in inspector.get_indexes("audit_logs", schema="bina")}
+    assert "idx_building_spaces_building" in building_indexes
+    assert "idx_audit_logs_org_date" in audit_indexes
 
 def test_user_management_and_record_mutations_require_authentication():
     assert client.get("/api/v1/users/").status_code == 401
@@ -158,3 +162,27 @@ def test_dashboard_returns_authenticated_organization_metrics():
             db.query(User).filter(User.organization_id == organization_id).delete(synchronize_session=False)
             db.query(Organization).filter(Organization.id == organization_id).delete(synchronize_session=False)
             db.commit()
+
+def test_updated_at_trigger_refreshes_building_timestamp():
+    suffix = uuid.uuid4().hex[:10]
+    with SessionLocal() as db:
+        organization = Organization(code=f"TIME-{suffix}", name_ar="اختبار الوقت", organization_type="test")
+        db.add(organization)
+        db.flush()
+        building = Building(
+            organization_id=organization.id,
+            building_code=f"T-{suffix}",
+            name_ar="الاسم الأول",
+            number_of_floors=1,
+        )
+        db.add(building)
+        db.commit()
+        original_updated_at = building.updated_at
+        building.name_ar = "الاسم المعدل"
+        db.commit()
+        db.refresh(building)
+        assert building.updated_at > original_updated_at
+        db.query(AuditLog).filter(AuditLog.organization_id == organization.id).delete(synchronize_session=False)
+        db.query(Building).filter(Building.id == building.id).delete(synchronize_session=False)
+        db.query(Organization).filter(Organization.id == organization.id).delete(synchronize_session=False)
+        db.commit()
