@@ -60,7 +60,7 @@ def replace_record(
     try:
         validated = schema.model_validate(payload)
     except ValidationError as exc:
-        raise HTTPException(status_code=422, detail=exc.errors(include_url=False))
+        raise HTTPException(status_code=422, detail=exc.errors(include_url=False, include_context=False, include_input=False))
     values = validated.model_dump()
     supplied_org = values.pop("organization_id", user.organization_id)
     if supplied_org != user.organization_id:
