@@ -5,8 +5,13 @@ Passwords are supplied through the hosting provider's secret environment variabl
 they are never printed or stored in source control.
 """
 import os
+import sys
+from pathlib import Path
 from datetime import date, timedelta
 from decimal import Decimal
+
+# Make the backend project root importable when this file is run by path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.database import SessionLocal
 from app.models import (
