@@ -149,6 +149,10 @@ export default function App() {
     return () => { activeRequest = false; };
   }, [token, profile?.id]);
 
+  useEffect(() => {
+    if (token && profile) void refreshNotificationCount(token);
+  }, [token, profile?.id]);
+
   async function refreshNotificationCount(currentToken = token) {
     if (!currentToken) return;
     try { const result = await getUnreadNotificationCount(currentToken); setUnreadCount(result.unread_count); }
