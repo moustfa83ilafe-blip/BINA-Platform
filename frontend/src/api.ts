@@ -111,3 +111,31 @@ export type DashboardSummary = {
 export function getDashboardSummary(token: string) {
   return request<DashboardSummary>("/dashboard/summary", token);
 }
+
+
+export type NotificationItem = {
+  id: string;
+  title_ar: string | null;
+  title_en: string | null;
+  title_fr: string | null;
+  message: string | null;
+  notification_type: string | null;
+  is_read: boolean;
+  created_at: string;
+};
+
+export function getNotifications(token: string) {
+  return request<NotificationItem[]>("/notifications/?limit=30", token);
+}
+
+export function getUnreadNotificationCount(token: string) {
+  return request<{ unread_count: number }>("/notifications/unread-count", token);
+}
+
+export function markNotificationRead(token: string, id: string) {
+  return request<NotificationItem>(`/notifications/${id}/read`, token, { method: "PATCH" });
+}
+
+export function markAllNotificationsRead(token: string) {
+  return request<{ updated: number }>("/notifications/read-all", token, { method: "POST" });
+}
