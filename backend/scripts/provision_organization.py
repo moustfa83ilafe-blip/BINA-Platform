@@ -6,7 +6,6 @@ Run inside the API container after the initial bootstrap:
 This is intentionally not exposed as a public API endpoint.
 """
 import os
-import sys
 
 from sqlalchemy.exc import IntegrityError
 
