@@ -19,6 +19,22 @@ config.set_main_option(
 target_metadata = Base.metadata
 
 
+def include_object(
+    object,
+    name,
+    type_,
+    reflected,
+    compare_to
+):
+    if type_ == "schema":
+        return name == "bina"
+
+    if type_ == "table":
+        return object.schema == "bina"
+
+    return True
+
+
 def run_migrations_offline():
     url = settings.database_url
 
@@ -29,6 +45,7 @@ def run_migrations_offline():
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
         include_schemas=True,
+        include_object=include_object,
     )
 
     with context.begin_transaction():
@@ -42,6 +59,7 @@ def run_migrations_online():
             target_metadata=target_metadata,
             compare_type=True,
             include_schemas=True,
+            include_object=include_object,
         )
 
         with context.begin_transaction():
