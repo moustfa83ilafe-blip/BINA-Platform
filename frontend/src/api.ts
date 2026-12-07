@@ -31,7 +31,7 @@ export type Profile = {
 
 export type ModuleKey =
   | "buildings" | "spaces" | "assets" | "maintenance"
-  | "work-orders" | "inventory" | "contracts" | "users";
+  | "work-orders" | "inventory" | "contracts" | "users" | "work-order-materials";
 
 const modulePaths: Record<ModuleKey, string> = {
   buildings: "/buildings/",
@@ -42,6 +42,7 @@ const modulePaths: Record<ModuleKey, string> = {
   inventory: "/inventory/",
   contracts: "/contracts/",
   users: "/users/",
+  "work-order-materials": "/work-order-materials/",
 };
 
 export async function login(organizationCode: string, email: string, password: string) {
@@ -60,6 +61,11 @@ export async function getModuleData(token: string, organizationId: string, modul
   const needsOrg = !["contracts", "users"].includes(module);
   const query = needsOrg ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
   return request<Record<string, unknown>[]>(modulePaths[module] + query, token);
+}
+
+export function createModule(token: string, organizationId: string, module: ModuleKey, data: Record<string, unknown>) {
+  const query = module === "spaces" ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
+  return request(modulePaths[module] + query, token, { method: "POST", body: JSON.stringify(data) });
 }
 
 export function createUser(token: string, data: Record<string, unknown>) {
