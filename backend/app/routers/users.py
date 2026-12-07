@@ -45,6 +45,8 @@ def update_user(user_id: UUID, data: UserUpdate, db: Session = Depends(get_db), 
     user = db.query(User).filter(User.id == user_id, User.organization_id == admin.organization_id).first()
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
+    if admin.role != "admin" and user.role == "admin":
+        raise HTTPException(status_code=403, detail="Only an administrator can manage administrator accounts")
     changes = data.model_dump(exclude_unset=True)
     for required_field in ("full_name_ar", "email", "role", "preferred_language", "is_active"):
         if required_field in changes and changes[required_field] is None:
