@@ -1,9 +1,11 @@
 name: BINA CI
 on:
-  push:
-    branches: ["**"]
   pull_request:
     branches: ["main"]
+  workflow_dispatch:
+concurrency:
+  group: bina-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   backend:
     runs-on: ubuntu-latest
