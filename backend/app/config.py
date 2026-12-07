@@ -16,5 +16,18 @@ class Settings(BaseSettings):
         return [x.strip() for x in self.cors_origins.split(",") if x.strip()]
 
 settings = Settings()
-if settings.environment.lower() == "production" and settings.jwt_secret_key == "CHANGE_ME_IN_PRODUCTION":
-    raise RuntimeError("JWT_SECRET_KEY must be set to a unique secret in production")
+if settings.environment.lower() == "production":
+    secret = settings.jwt_secret_key.strip()
+    placeholders = {
+        "CHANGE_ME_IN_PRODUCTION",
+        "replace-with-a-long-random-secret",
+        "your-secret-key",
+        "change-me",
+        "secret",
+    }
+    if secret in placeholders or len(secret) < 32:
+        raise RuntimeError("Production requires a unique JWT_SECRET_KEY of at least 32 characters")
+    if settings.allow_public_registration:
+        raise RuntimeError("Public registration must remain disabled in production")
+    if "*" in settings.cors_origin_list:
+        raise RuntimeError("Wildcard CORS origins are not allowed in production")
