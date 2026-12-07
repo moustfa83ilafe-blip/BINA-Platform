@@ -1,7 +1,10 @@
 from fastapi.testclient import TestClient
 from app.main import app
 from sqlalchemy import inspect
-from app.database import engine
+from app.database import engine, SessionLocal
+from app.models import AuditLog, Building, Organization, User
+from app.security import hash_password
+import uuid
 client = TestClient(app)
 
 def test_health_is_public():
@@ -32,3 +35,43 @@ def test_initial_migration_created_core_tables():
 def test_user_management_and_record_mutations_require_authentication():
     assert client.get("/api/v1/users/").status_code == 401
     assert client.put("/api/v1/records/buildings/00000000-0000-0000-0000-000000000001", json={}).status_code == 401
+
+def test_tenant_mutations_create_audit_entries():
+    suffix = uuid.uuid4().hex[:10]
+    with SessionLocal() as db:
+        organization = Organization(code=f"TEST-{suffix}", name_ar="اختبار", organization_type="test")
+        db.add(organization)
+        db.commit()
+        admin = User(
+            organization_id=organization.id,
+            full_name_ar="مدير اختبار",
+            email=f"{suffix}@example.test",
+            password_hash=hash_password("test-password-long-enough"),
+            role="admin",
+            preferred_language="ar",
+            is_active=True,
+        )
+        db.add(admin)
+        db.commit()
+        db.info.update(organization_id=organization.id, user_id=admin.id, user_role="admin")
+        building = Building(
+            organization_id=organization.id,
+            building_code=f"B-{suffix}",
+            name_ar="مبنى تجريبي",
+            number_of_floors=1,
+        )
+        db.add(building)
+        db.commit()
+        entry = db.query(AuditLog).filter(
+            AuditLog.entity_type == "Building",
+            AuditLog.entity_id == building.id,
+            AuditLog.action == "create",
+        ).first()
+        assert entry is not None
+        assert entry.user_id == admin.id
+        db.info.clear()
+        db.query(AuditLog).filter(AuditLog.organization_id == organization.id).delete(synchronize_session=False)
+        db.query(Building).filter(Building.id == building.id).delete(synchronize_session=False)
+        db.query(User).filter(User.id == admin.id).delete(synchronize_session=False)
+        db.query(Organization).filter(Organization.id == organization.id).delete(synchronize_session=False)
+        db.commit()
