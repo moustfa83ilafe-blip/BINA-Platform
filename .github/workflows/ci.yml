@@ -68,7 +68,11 @@ jobs:
           sed -i 's/replace-with-a-long-random-secret/ci-secret-key-at-least-32-characters-long/' .env
           sed -i 's/CHANGE_ME_USE_A_UNIQUE_RANDOM_PASSWORD/ci-postgres-password/' .env
       - name: Validate Docker Compose configuration
-        run: docker compose config --quiet
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.production.yml config --quiet
+      - name: Validate production Caddy configuration
+        run: docker compose -f docker-compose.yml -f docker-compose.production.yml run --rm --no-deps --entrypoint caddy caddy validate --config /etc/caddy/Caddyfile
       - name: Build and smoke-test the full stack
         run: |
           docker compose up -d --build
@@ -85,4 +89,6 @@ jobs:
             exit 1
           fi
           curl -fsS http://localhost:5173/ >/dev/null
+          curl -fsSI http://localhost:5173/ | grep -qi "content-security-policy"
+          test "$(docker compose exec -T api id -u | tr -d "\\r")" = "10001"
           docker compose down -v
