@@ -25,7 +25,9 @@ UPDATED_TABLES = (
 def upgrade() -> None:
     op.execute("CREATE EXTENSION IF NOT EXISTS pgcrypto")
     op.execute("CREATE SCHEMA IF NOT EXISTS bina")
-    Base.metadata.create_all(bind=op.get_bind(), checkfirst=True)
+    # Keep the original baseline immutable: new tables are introduced by later revisions.
+    initial_tables = [table for table in Base.metadata.sorted_tables if table.name != "attachments"]
+    Base.metadata.create_all(bind=op.get_bind(), tables=initial_tables, checkfirst=True)
     op.execute("""
         CREATE OR REPLACE FUNCTION bina.update_modified_column()
         RETURNS TRIGGER AS $$
