@@ -68,7 +68,11 @@ def replace_record(
         supplied_fields = set(payload) - {"organization_id"}
         if not supplied_fields or supplied_fields - allowed_fields:
             raise HTTPException(status_code=403, detail="Technicians may update only operational progress fields")
-        if payload.get("organization_id", user.organization_id) != user.organization_id:
+        try:
+            supplied_org = UUID(str(payload.get("organization_id", user.organization_id)))
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=422, detail="Invalid organization identifier")
+        if supplied_org != user.organization_id:
             raise HTTPException(status_code=403, detail="Cross-organization updates are not allowed")
         current_values = {
             field: getattr(record, field)
