@@ -109,6 +109,15 @@ const labels: Record<string, string> = {
   material_cost: "تكلفة المواد",
   unit: "الوحدة",
   password: "كلمة مرور جديدة",
+  building_id: "معرّف المبنى",
+  space_id: "معرّف المساحة",
+  manufacturer: "الشركة المصنعة",
+  phone: "رقم الهاتف",
+  start_date: "تاريخ البداية",
+  contract_value: "قيمة العقد",
+  full_name_en: "الاسم بالإنجليزية",
+  actual_start: "بداية التنفيذ الفعلية",
+  actual_end: "نهاية التنفيذ الفعلية",
   notes: "ملاحظات",
 };
 
@@ -466,7 +475,7 @@ export default function App() {
         </form>}
         {loading ? <div className="empty">{t("جارٍ تحميل البيانات...")}</div> : rows.length === 0 ? <div className="empty">{t("لا توجد سجلات لعرضها حالياً.")}</div> :
           <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{t(labels[c] ?? c)}</th>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <th>{t("إجراءات")}</th>}</tr></thead><tbody>
-            {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{(() => { const localizedField = c === "name_ar" ? (language === "en" ? "name_en" : language === "fr" ? "name_fr" : "name_ar") : c === "title_ar" ? (language === "en" ? "title_en" : language === "fr" ? "title_fr" : "title_ar") : c === "full_name_ar" ? (language === "en" || language === "fr" ? "full_name_en" : "full_name_ar") : c; const value = row[localizedField] ?? row[c]; return value === null || value === undefined ? "—" : typeof value === "boolean" ? (value ? t("نعم") : t("لا")) : String(value); })()}</td>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || (canViewAttachmentsActive && (profile.role !== "technician" || (active === "work-orders" && String(row.assigned_to) === profile.id)))) && <td className="row-actions">
+            {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{(() => { const localizedField = c === "name_ar" ? (language === "en" ? "name_en" : language === "fr" ? "name_fr" : "name_ar") : c === "title_ar" ? (language === "en" ? "title_en" : language === "fr" ? "title_fr" : "title_ar") : c === "full_name_ar" ? (language === "en" || language === "fr" ? "full_name_en" : "full_name_ar") : c; const value = row[localizedField] ?? row[c]; return value === null || value === undefined ? "—" : typeof value === "boolean" ? (value ? t("نعم") : t("لا")) : t(String(value)); })()}</td>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || (canViewAttachmentsActive && (profile.role !== "technician" || (active === "work-orders" && String(row.assigned_to) === profile.id)))) && <td className="row-actions">
               {active === "users" ? <><button className="secondary-action" onClick={() => startEdit(row)}>{t("تعديل")}</button><button className="secondary-action" onClick={() => toggleUser(row)}>{row.is_active ? t("تعطيل") : t("تفعيل")}</button></> :
                 active === "contracts" ? <><button className="secondary-action" onClick={() => startEdit(row)}>{t("تعديل")}</button><button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? t("إعادة فتح") : t("إغلاق العقد")}</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>{t("حذف")}</button></> :
                 (canEditActive || canDeleteActive) ? <>{canEditActive && <button className="secondary-action" onClick={() => startEdit(row)}>{t("تعديل")}</button>}{canDeleteActive && <button className="delete-row" onClick={() => deleteRow(String(row.id))}>{t("حذف")}</button>}</> : null}
