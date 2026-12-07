@@ -525,6 +525,33 @@ CREATE INDEX idx_notifications_user_read
 CREATE INDEX idx_audit_logs_org_date
     ON bina.audit_logs(organization_id, created_at DESC);
 
+
+-- ============================================================
+-- 13A. PRIVATE FILE ATTACHMENTS
+-- Files are stored outside the public web root; only metadata is stored here.
+-- ============================================================
+
+CREATE TABLE attachments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL,
+    uploaded_by UUID NOT NULL,
+    entity_type VARCHAR(30) NOT NULL
+        CHECK (entity_type IN ('building', 'asset', 'maintenance', 'work_order')),
+    entity_id UUID NOT NULL,
+    original_filename VARCHAR(255) NOT NULL,
+    stored_filename VARCHAR(80) NOT NULL UNIQUE,
+    content_type VARCHAR(100) NOT NULL,
+    file_size INTEGER NOT NULL CHECK (file_size > 0 AND file_size <= 10485760),
+    sha256 VARCHAR(64) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT fk_attachments_uploader_same_org
+        FOREIGN KEY (uploaded_by, organization_id)
+        REFERENCES users(id, organization_id)
+);
+
+CREATE INDEX idx_attachments_org_entity
+    ON attachments(organization_id, entity_type, entity_id);
+
 -- ============================================================
 -- 14. AUTOMATIC UPDATED_AT FUNCTION
 -- ============================================================
