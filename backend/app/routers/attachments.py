@@ -61,7 +61,10 @@ async def upload_attachment(
 ):
     if user.role not in {"admin", "manager", "engineer", "technician"}:
         raise HTTPException(status_code=403, detail="Your role cannot upload attachments")
-    _owned_entity(db, entity_type, entity_id, user.organization_id)
+    entity = _owned_entity(db, entity_type, entity_id, user.organization_id)
+    if user.role == "technician":
+        if entity_type != "work_order" or entity.assigned_to != user.id:
+            raise HTTPException(status_code=404, detail="Record not found")
 
     extension = Path(file.filename or "").suffix.lower()
     allowed = ALLOWED_TYPES.get(extension)
@@ -156,6 +159,16 @@ def delete_attachment(
     ).first()
     if attachment is None:
         raise HTTPException(status_code=404, detail="Attachment not found")
+    if user.role == "technician":
+        if attachment.entity_type != "work_order" or attachment.uploaded_by != user.id:
+            raise HTTPException(status_code=404, detail="Attachment not found")
+        assigned_order = db.query(WorkOrder).filter(
+            WorkOrder.id == attachment.entity_id,
+            WorkOrder.organization_id == user.organization_id,
+            WorkOrder.assigned_to == user.id,
+        ).first()
+        if assigned_order is None:
+            raise HTTPException(status_code=404, detail="Attachment not found")
     path = UPLOAD_DIR / attachment.stored_filename
     db.delete(attachment)
     db.commit()
