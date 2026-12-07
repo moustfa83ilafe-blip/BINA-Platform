@@ -1,3 +1,5 @@
+import os
+from pathlib import Path
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import ValidationError
@@ -9,7 +11,7 @@ from app.notification_service import notify_roles, notify_users
 from app.dependencies import get_current_user
 from app.models import (
     Asset, Building, BuildingSpace, Contract, InventoryItem,
-    MaintenanceRequest, User, WorkOrder, WorkOrderMaterial,
+    Attachment, MaintenanceRequest, User, WorkOrder, WorkOrderMaterial,
 )
 from app.schemas.asset import AssetCreate
 from app.schemas.building import BuildingCreate
@@ -220,10 +222,30 @@ def delete_record(
     record = get_owned_record(db, model, record_id, user.organization_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Record not found")
+    entity_types = {
+        "buildings": "building",
+        "assets": "asset",
+        "maintenance": "maintenance",
+        "work-orders": "work_order",
+    }
+    stored_files = []
+    entity_type = entity_types.get(resource)
+    if entity_type is not None:
+        attachments = db.query(Attachment).filter(
+            Attachment.organization_id == user.organization_id,
+            Attachment.entity_type == entity_type,
+            Attachment.entity_id == record_id,
+        ).all()
+        upload_dir = Path(os.getenv("BINA_UPLOAD_DIR", "/app/private_uploads"))
+        stored_files = [upload_dir / item.stored_filename for item in attachments]
+        for item in attachments:
+            db.delete(item)
     db.delete(record)
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="This record is referenced by other records and cannot be deleted")
+    for stored_file in stored_files:
+        stored_file.unlink(missing_ok=True)
     return None
