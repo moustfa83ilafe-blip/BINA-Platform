@@ -629,3 +629,21 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+# Query indexes mirrored from database/schema.sql.
+Index("idx_building_spaces_building", BuildingSpace.building_id)
+Index("idx_assets_building", Asset.building_id)
+Index("idx_assets_space", Asset.space_id)
+Index("idx_requests_org_status", MaintenanceRequest.organization_id, MaintenanceRequest.request_status)
+Index("idx_requests_building", MaintenanceRequest.building_id)
+Index("idx_requests_asset", MaintenanceRequest.asset_id)
+Index("idx_work_orders_org_status", WorkOrder.organization_id, WorkOrder.status)
+Index("idx_work_orders_assigned", WorkOrder.assigned_to)
+Index("idx_work_orders_building", WorkOrder.building_id)
+Index("idx_materials_work_order", WorkOrderMaterial.work_order_id)
+Index("idx_materials_inventory", WorkOrderMaterial.inventory_item_id)
+Index("idx_inventory_org_name", InventoryItem.organization_id, InventoryItem.name_ar)
+Index("idx_contracts_org_status", Contract.organization_id, Contract.contract_status)
+Index("idx_notifications_user_read", Notification.user_id, Notification.is_read)
+Index("idx_audit_logs_org_date", AuditLog.organization_id, AuditLog.created_at.desc())
