@@ -57,7 +57,7 @@ def replace_record(
         raise HTTPException(status_code=403, detail="Your role cannot update this resource")
     if user.role == "technician":
         technician_fields = {
-            
+            "maintenance": {"description", "request_status"},
             "work-orders": {"description", "status", "actual_start", "actual_end"},
             "work-order-materials": {"quantity_used", "unit_cost"},
         }
@@ -66,6 +66,14 @@ def replace_record(
             raise HTTPException(status_code=404, detail="Record not found")
         if resource == "work-orders" and record.assigned_to != user.id:
             raise HTTPException(status_code=403, detail="Technicians may update only work orders assigned to them")
+        if resource == "maintenance":
+            assigned_order = db.query(WorkOrder).filter(
+                WorkOrder.request_id == record.id,
+                WorkOrder.organization_id == user.organization_id,
+                WorkOrder.assigned_to == user.id,
+            ).first()
+            if assigned_order is None:
+                raise HTTPException(status_code=403, detail="Technicians may update only requests linked to their assigned work orders")
         if resource == "work-order-materials":
             assigned_order = db.query(WorkOrder).filter(
                 WorkOrder.id == record.work_order_id,
@@ -96,8 +104,23 @@ def replace_record(
             raise HTTPException(status_code=422, detail=exc.errors(include_url=False, include_context=False, include_input=False))
         values = validated.model_dump()
         old_status = getattr(record, "status", None)
+        old_request_status = getattr(record, "request_status", None)
         for key in supplied_fields:
             setattr(record, key, values[key])
+        if resource == "maintenance" and "request_status" in supplied_fields and record.request_status != old_request_status:
+            notify_users(
+                db, user.organization_id, [record.requester_id],
+                title_ar="تحديث حالة طلب الصيانة",
+                message=f"تغيرت حالة طلب الصيانة رقم {record.request_number} إلى: {record.request_status}",
+                notification_type="maintenance_status",
+            )
+            notify_roles(
+                db, user.organization_id, {"admin", "manager"},
+                exclude_user_ids={record.requester_id, user.id},
+                title_ar="تحديث حالة طلب الصيانة",
+                message=f"تغيرت حالة طلب الصيانة رقم {record.request_number} إلى: {record.request_status}",
+                notification_type="maintenance_status",
+            )
         if resource == "work-orders" and "status" in supplied_fields and record.status != old_status:
             requester_ids = []
             if record.request_id is not None:
