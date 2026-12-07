@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
@@ -41,7 +43,7 @@ def unread_count(
 
 @router.patch("/{notification_id}/read", response_model=NotificationResponse)
 def mark_notification_read(
-    notification_id: str,
+    notification_id: UUID,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
