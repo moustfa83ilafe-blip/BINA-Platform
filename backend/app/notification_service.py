@@ -43,6 +43,7 @@ def notify_roles(
     roles: set[str],
     *,
     exclude_user_id: UUID | None = None,
+    exclude_user_ids: set[UUID] | None = None,
     title_ar: str,
     message: str,
     notification_type: str,
@@ -52,8 +53,11 @@ def notify_roles(
         User.role.in_(roles),
         User.is_active.is_(True),
     )
+    excluded = set(exclude_user_ids or set())
     if exclude_user_id is not None:
-        query = query.filter(User.id != exclude_user_id)
+        excluded.add(exclude_user_id)
+    if excluded:
+        query = query.filter(User.id.notin_(excluded))
     return notify_users(
         db, organization_id, [row.id for row in query.all()],
         title_ar=title_ar, message=message,
