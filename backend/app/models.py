@@ -599,6 +599,40 @@ class Notification(Base):
     )
 
 
+class Attachment(Base):
+    __tablename__ = "attachments"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["uploaded_by", "organization_id"],
+            ["bina.users.id", "bina.users.organization_id"],
+            name="fk_attachments_uploader_same_org",
+        ),
+        CheckConstraint("file_size > 0 AND file_size <= 10485760", name="chk_attachments_file_size"),
+        CheckConstraint(
+            "entity_type IN ('building', 'asset', 'maintenance', 'work_order')",
+            name="chk_attachments_entity_type",
+        ),
+        {"schema": "bina"},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True,
+        default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    uploaded_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    entity_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    stored_filename: Mapped[str] = mapped_column(String(80), nullable=False, unique=True)
+    content_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    file_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class AuditLog(Base):
     __tablename__ = "audit_logs"
     __table_args__ = (
@@ -646,4 +680,5 @@ Index("idx_materials_inventory", WorkOrderMaterial.inventory_item_id)
 Index("idx_inventory_org_name", InventoryItem.organization_id, InventoryItem.name_ar)
 Index("idx_contracts_org_status", Contract.organization_id, Contract.contract_status)
 Index("idx_notifications_user_read", Notification.user_id, Notification.is_read)
+Index("idx_attachments_org_entity", Attachment.organization_id, Attachment.entity_type, Attachment.entity_id)
 Index("idx_audit_logs_org_date", AuditLog.organization_id, AuditLog.created_at.desc())
