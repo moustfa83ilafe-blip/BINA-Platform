@@ -3,16 +3,16 @@ import { Language, t as translate } from "./i18n";
 import { createContract, createModule, createUser, deleteModule, getDashboardSummary, getModuleData, getProfile, login, ModuleKey, Profile, DashboardSummary, updateContract, updateModule, updateUser, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, NotificationItem, AttachmentItem, getAttachments, uploadAttachment, downloadAttachment, deleteAttachment, exportModuleCsv } from "./api";
 
 const modules: { key: ModuleKey; label: string; icon: string }[] = [
-  { key: "buildings", label: t("المباني"), icon: "▦" },
-  { key: "spaces", label: t("المساحات"), icon: "⌂" },
-  { key: "assets", label: t("الأصول"), icon: "⚙" },
-  { key: "maintenance", label: t("طلبات الصيانة"), icon: "🔧" },
-  { key: "work-orders", label: t("أوامر العمل"), icon: "▤" },
-  { key: "inventory", label: t("المخزون"), icon: "▣" },
-  { key: "contracts", label: t("العقود"), icon: "▧" },
-  { key: "work-order-materials", label: t("مواد أوامر العمل"), icon: "▣" },
-  { key: "audit-logs", label: t("سجل التدقيق"), icon: "◷" },
-  { key: "users", label: t("المستخدمون"), icon: "♙" },
+  { key: "buildings", label: "المباني", icon: "▦" },
+  { key: "spaces", label: "المساحات", icon: "⌂" },
+  { key: "assets", label: "الأصول", icon: "⚙" },
+  { key: "maintenance", label: "طلبات الصيانة", icon: "🔧" },
+  { key: "work-orders", label: "أوامر العمل", icon: "▤" },
+  { key: "inventory", label: "المخزون", icon: "▣" },
+  { key: "contracts", label: "العقود", icon: "▧" },
+  { key: "work-order-materials", label: "مواد أوامر العمل", icon: "▣" },
+  { key: "audit-logs", label: "سجل التدقيق", icon: "◷" },
+  { key: "users", label: "المستخدمون", icon: "♙" },
 ];
 
 const titles: Record<ModuleKey, string[]> = {
@@ -42,74 +42,74 @@ const editFields: Record<ModuleKey, string[]> = {
 };
 
 const labels: Record<string, string> = {
-  building_code: t("رمز المبنى"),
-  name_ar: t("الاسم"),
-  city: t("المدينة"),
-  number_of_floors: t("الطوابق"),
-  operational_status: t("الحالة التشغيلية"),
-  space_code: t("رمز المساحة"),
-  space_type: t("نوع المساحة"),
-  floor_number: t("الطابق"),
-  area: t("المساحة"),
-  asset_code: t("رمز الأصل"),
-  category: t("التصنيف"),
-  asset_status: t("حالة الأصل"),
-  criticality: t("الأهمية"),
-  request_number: t("رقم الطلب"),
-  title_ar: t("العنوان"),
-  priority: t("الأولوية"),
-  request_status: t("حالة الطلب"),
-  requested_at: t("تاريخ الطلب"),
-  work_order_number: t("رقم أمر العمل"),
-  work_type: t("نوع العمل"),
-  status: t("الحالة"),
-  action: t("العملية"),
-  entity_type: t("نوع السجل"),
-  entity_id: t("معرّف السجل"),
-  user_id: t("معرّف المستخدم"),
-  work_order_id: t("معرّف أمر العمل"),
-  inventory_item_id: t("معرّف الصنف"),
-  quantity_used: t("الكمية المستخدمة"),
-  created_at: t("تاريخ الإنشاء"),
-  item_code: t("رمز الصنف"),
-  quantity: t("الكمية"),
-  minimum_quantity: t("حد إعادة الطلب"),
-  unit_cost: t("تكلفة الوحدة"),
-  contract_number: t("رقم العقد"),
-  contractor_name: t("المقاول"),
-  contract_status: t("حالة العقد"),
-  end_date: t("تاريخ الانتهاء"),
-  full_name_ar: t("اسم المستخدم"),
-  email: t("البريد الإلكتروني"),
-  role: t("الدور"),
-  preferred_language: t("اللغة"),
-  is_active: t("نشط"),
-  full_name_en: t("الاسم بالإنجليزية"),
-  name_en: t("الاسم بالإنجليزية"),
-  name_fr: t("الاسم بالفرنسية"),
-  building_type: t("نوع المبنى"),
-  address: t("العنوان"),
-  country: t("الدولة"),
-  total_area: t("المساحة الإجمالية"),
-  construction_year: t("سنة الإنشاء"),
-  parent_space_id: t("المساحة الرئيسية"),
-  model: t("الطراز"),
-  serial_number: t("الرقم التسلسلي"),
-  purchase_date: t("تاريخ الشراء"),
-  warranty_expiry: t("انتهاء الضمان"),
-  installation_date: t("تاريخ التركيب"),
-  requester_id: t("مقدم الطلب"),
-  title_en: t("العنوان بالإنجليزية"),
-  title_fr: t("العنوان بالفرنسية"),
-  description: t("الوصف"),
-  assigned_to: t("الفني المسؤول"),
-  scheduled_start: t("بداية الجدولة"),
-  scheduled_end: t("نهاية الجدولة"),
-  labor_cost: t("تكلفة العمالة"),
-  material_cost: t("تكلفة المواد"),
-  unit: t("الوحدة"),
-  password: t("كلمة مرور جديدة"),
-  notes: t("ملاحظات"),
+  building_code: "رمز المبنى",
+  name_ar: "الاسم",
+  city: "المدينة",
+  number_of_floors: "الطوابق",
+  operational_status: "الحالة التشغيلية",
+  space_code: "رمز المساحة",
+  space_type: "نوع المساحة",
+  floor_number: "الطابق",
+  area: "المساحة",
+  asset_code: "رمز الأصل",
+  category: "التصنيف",
+  asset_status: "حالة الأصل",
+  criticality: "الأهمية",
+  request_number: "رقم الطلب",
+  title_ar: "العنوان",
+  priority: "الأولوية",
+  request_status: "حالة الطلب",
+  requested_at: "تاريخ الطلب",
+  work_order_number: "رقم أمر العمل",
+  work_type: "نوع العمل",
+  status: "الحالة",
+  action: "العملية",
+  entity_type: "نوع السجل",
+  entity_id: "معرّف السجل",
+  user_id: "معرّف المستخدم",
+  work_order_id: "معرّف أمر العمل",
+  inventory_item_id: "معرّف الصنف",
+  quantity_used: "الكمية المستخدمة",
+  created_at: "تاريخ الإنشاء",
+  item_code: "رمز الصنف",
+  quantity: "الكمية",
+  minimum_quantity: "حد إعادة الطلب",
+  unit_cost: "تكلفة الوحدة",
+  contract_number: "رقم العقد",
+  contractor_name: "المقاول",
+  contract_status: "حالة العقد",
+  end_date: "تاريخ الانتهاء",
+  full_name_ar: "اسم المستخدم",
+  email: "البريد الإلكتروني",
+  role: "الدور",
+  preferred_language: "اللغة",
+  is_active: "نشط",
+  full_name_en: "الاسم بالإنجليزية",
+  name_en: "الاسم بالإنجليزية",
+  name_fr: "الاسم بالفرنسية",
+  building_type: "نوع المبنى",
+  address: "العنوان",
+  country: "الدولة",
+  total_area: "المساحة الإجمالية",
+  construction_year: "سنة الإنشاء",
+  parent_space_id: "المساحة الرئيسية",
+  model: "الطراز",
+  serial_number: "الرقم التسلسلي",
+  purchase_date: "تاريخ الشراء",
+  warranty_expiry: "انتهاء الضمان",
+  installation_date: "تاريخ التركيب",
+  requester_id: "مقدم الطلب",
+  title_en: "العنوان بالإنجليزية",
+  title_fr: "العنوان بالفرنسية",
+  description: "الوصف",
+  assigned_to: "الفني المسؤول",
+  scheduled_start: "بداية الجدولة",
+  scheduled_end: "نهاية الجدولة",
+  labor_cost: "تكلفة العمالة",
+  material_cost: "تكلفة المواد",
+  unit: "الوحدة",
+  password: "كلمة مرور جديدة",
+  notes: "ملاحظات",
 };
 
 export default function App() {
@@ -364,7 +364,7 @@ export default function App() {
     </section></main>
   );
 
-  const activeLabel = modules.find(m => m.key === active)?.label ?? t("لوحة التحكم");
+  const activeLabel = t(modules.find(m => m.key === active)?.label ?? "لوحة التحكم");
   const columns = active === "dashboard" ? [] : titles[active as ModuleKey];
 
   return <main className="app-shell" dir={language === "ar" ? "rtl" : "ltr"} lang={language}>
@@ -398,7 +398,7 @@ export default function App() {
             <span>{icon}</span><small>{label}</small><strong>{Number(value).toLocaleString("ar")}</strong>
           </article>)}
         </div>}
-        <div className="module-grid">{visibleModules.map(m => <button key={m.key} className="module-card" onClick={() => loadModule(m.key)}><span>{m.icon}</span><strong>{m.label}</strong><small>{t("فتح الوحدة ←")}</small></button>)}</div>
+        <div className="module-grid">{visibleModules.map(m => <button key={m.key} className="module-card" onClick={() => loadModule(m.key)}><span>{m.icon}</span><strong>{t(m.label)}</strong><small>{t("فتح الوحدة ←")}</small></button>)}</div>
         <article className="panel"><h3>{t("حالة الاتصال")}</h3><p>{t("تم تسجيل الدخول بنجاح. يتم تحميل البيانات من واجهة BINA API مباشرة عند فتح كل وحدة.")}</p><span className="status">{t("الجلسة نشطة")}</span></article>
       </> : <>
         <div className="toolbar"><p>{t("السجلات:")} <strong>{rows.length}</strong></p>
@@ -465,7 +465,7 @@ export default function App() {
           {error && <p className="error">{error}</p>}<button disabled={busy}>{busy ? t("جارٍ الحفظ...") : editingRow ? t("حفظ التعديلات") : t("حفظ")}</button>{editingRow && <button type="button" className="secondary-action" onClick={() => { setEditingRow(null); setShowCreate(false); }}>{t("إلغاء")}</button>}
         </form>}
         {loading ? <div className="empty">{t("جارٍ تحميل البيانات...")}</div> : rows.length === 0 ? <div className="empty">{t("لا توجد سجلات لعرضها حالياً.")}</div> :
-          <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <th>{t("إجراءات")}</th>}</tr></thead><tbody>
+          <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{t(labels[c] ?? c)}</th>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <th>{t("إجراءات")}</th>}</tr></thead><tbody>
             {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{(() => { const localizedField = c === "name_ar" ? (language === "en" ? "name_en" : language === "fr" ? "name_fr" : "name_ar") : c === "title_ar" ? (language === "en" ? "title_en" : language === "fr" ? "title_fr" : "title_ar") : c; const value = row[localizedField] ?? row[c]; return value === null || value === undefined ? "—" : typeof value === "boolean" ? (value ? t("نعم") : t("لا")) : String(value); })()}</td>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || (canViewAttachmentsActive && (profile.role !== "technician" || (active === "work-orders" && String(row.assigned_to) === profile.id)))) && <td className="row-actions">
               {active === "users" ? <><button className="secondary-action" onClick={() => startEdit(row)}>{t("تعديل")}</button><button className="secondary-action" onClick={() => toggleUser(row)}>{row.is_active ? t("تعطيل") : t("تفعيل")}</button></> :
                 active === "contracts" ? <><button className="secondary-action" onClick={() => startEdit(row)}>{t("تعديل")}</button><button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? t("إعادة فتح") : t("إغلاق العقد")}</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>{t("حذف")}</button></> :
