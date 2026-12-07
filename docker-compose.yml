@@ -15,6 +15,10 @@ services:
   api:
     build: ./backend
     env_file: .env
+    environment:
+      BINA_UPLOAD_DIR: /app/private_uploads
+    volumes:
+      - bina_private_uploads:/app/private_uploads
     command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/ready')"]
