@@ -43,7 +43,11 @@ export PROVISION_ADMIN_NAME_AR="اسم مدير المؤسسة"
 export PROVISION_ADMIN_EMAIL="admin@example.com"
 export PROVISION_ADMIN_PASSWORD="USE_A_UNIQUE_PASSWORD_OF_AT_LEAST_14_CHARACTERS"
 export PROVISION_ADMIN_LANGUAGE="ar"
-docker compose run --rm api python scripts/provision_organization.py
+docker compose run --rm \
+  -e PROVISION_ORG_CODE -e PROVISION_ORG_NAME_AR -e PROVISION_ORG_TYPE \
+  -e PROVISION_ADMIN_NAME_AR -e PROVISION_ADMIN_EMAIL -e PROVISION_ADMIN_PASSWORD \
+  -e PROVISION_ADMIN_LANGUAGE \
+  api python scripts/provision_organization.py
 unset PROVISION_ADMIN_PASSWORD PROVISION_ADMIN_EMAIL
 ```
 
