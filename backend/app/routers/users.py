@@ -46,6 +46,9 @@ def update_user(user_id: UUID, data: UserUpdate, db: Session = Depends(get_db), 
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
     changes = data.model_dump(exclude_unset=True)
+    for required_field in ("full_name_ar", "email", "role", "preferred_language", "is_active"):
+        if required_field in changes and changes[required_field] is None:
+            raise HTTPException(status_code=422, detail=f"{required_field} cannot be null")
     if "role" in changes and changes["role"] not in ALLOWED_ROLES:
         raise HTTPException(status_code=422, detail="Invalid role")
     if changes.get("role") == "admin" and admin.role != "admin":
