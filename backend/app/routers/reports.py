@@ -76,6 +76,9 @@ def export_csv(
         )
 
     excluded = {"password_hash"}
+    if resource == "audit-logs":
+        # Audit payloads can contain sensitive business data; export metadata only.
+        excluded.update({"old_values", "new_values"})
     columns = [column.name for column in model.__table__.columns if column.name not in excluded]
     output = StringIO()
     output.write("\ufeff")
