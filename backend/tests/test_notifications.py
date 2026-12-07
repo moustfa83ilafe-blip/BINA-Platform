@@ -26,7 +26,7 @@ def test_notification_inbox_is_private_and_supports_read_actions():
             user = User(
                 organization_id=organization.id,
                 full_name_ar="مستخدم الإشعارات",
-                email=f"notify-{suffix}@example.test",
+                email=f"notify-{suffix}@example.com",
                 password_hash=hash_password("notification-test-password"),
                 role="staff",
                 preferred_language="ar",
@@ -35,7 +35,7 @@ def test_notification_inbox_is_private_and_supports_read_actions():
             other_user = User(
                 organization_id=organization.id,
                 full_name_ar="مستخدم آخر",
-                email=f"other-{suffix}@example.test",
+                email=f"other-{suffix}@example.com",
                 password_hash=hash_password("notification-test-password"),
                 role="staff",
                 preferred_language="ar",
