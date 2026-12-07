@@ -32,8 +32,7 @@ def create_request(
 ):
     values = data.model_dump()
     values["organization_id"] = user.organization_id
-    if user.role == "technician":
-        values["requester_id"] = user.id
+    values["requester_id"] = user.id
     request = MaintenanceRequest(**values)
 
     db.add(request)
