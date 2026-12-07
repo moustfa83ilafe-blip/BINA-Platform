@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { createContract, createModule, createUser, deleteModule, getModuleData, getProfile, login, ModuleKey, Profile, updateContract, updateUser } from "./api";
+import { createContract, createModule, createUser, deleteModule, getModuleData, getProfile, login, ModuleKey, Profile, updateContract, updateModule, updateUser } from "./api";
 
 const modules: { key: ModuleKey; label: string; icon: string }[] = [
   { key: "buildings", label: "المباني", icon: "▦" },
@@ -27,6 +27,19 @@ const titles: Record<ModuleKey, string[]> = {
   users: ["full_name_ar", "email", "role", "preferred_language", "is_active"],
 };
 
+const editFields: Record<ModuleKey, string[]> = {
+  buildings: ["building_code", "name_ar", "name_en", "name_fr", "building_type", "address", "city", "country", "total_area", "number_of_floors", "construction_year", "operational_status"],
+  spaces: ["building_id", "parent_space_id", "space_code", "name_ar", "name_en", "name_fr", "space_type", "floor_number", "area"],
+  assets: ["building_id", "space_id", "asset_code", "name_ar", "name_en", "name_fr", "category", "manufacturer", "model", "serial_number", "purchase_date", "warranty_expiry", "installation_date", "asset_status", "criticality", "notes"],
+  maintenance: ["building_id", "asset_id", "requester_id", "request_number", "title_ar", "title_en", "title_fr", "description", "priority", "request_status"],
+  "work-orders": ["request_id", "building_id", "asset_id", "assigned_to", "work_order_number", "title_ar", "title_en", "title_fr", "description", "work_type", "priority", "status", "scheduled_start", "scheduled_end", "labor_cost", "material_cost"],
+  inventory: ["item_code", "name_ar", "name_en", "name_fr", "category", "unit", "quantity", "minimum_quantity", "unit_cost"],
+  "work-order-materials": ["work_order_id", "inventory_item_id", "quantity_used", "unit_cost"],
+  contracts: ["contract_number", "title_ar", "title_en", "title_fr", "contractor_name", "start_date", "end_date", "contract_value", "contract_status"],
+  users: ["full_name_ar", "full_name_en", "email", "phone", "role", "preferred_language", "password"],
+  "audit-logs": [],
+};
+
 const labels: Record<string, string> = {
   building_code: "رمز المبنى", name_ar: "الاسم", city: "المدينة", number_of_floors: "الطوابق",
   operational_status: "الحالة", space_code: "رمز المساحة", space_type: "نوع المساحة",
@@ -37,7 +50,7 @@ const labels: Record<string, string> = {
   status: "الحالة", action: "العملية", entity_type: "نوع السجل", entity_id: "معرّف السجل", user_id: "معرّف المستخدم", work_order_id: "معرّف أمر العمل", inventory_item_id: "معرّف الصنف", quantity_used: "الكمية المستخدمة", created_at: "تاريخ الإنشاء", item_code: "رمز الصنف", quantity: "الكمية", minimum_quantity: "حد إعادة الطلب",
   unit_cost: "تكلفة الوحدة", contract_number: "رقم العقد", contractor_name: "المقاول",
   contract_status: "حالة العقد", end_date: "تاريخ الانتهاء", full_name_ar: "اسم المستخدم",
-  email: "البريد الإلكتروني", role: "الدور", preferred_language: "اللغة", is_active: "نشط",
+  email: "البريد الإلكتروني", role: "الدور", preferred_language: "اللغة", is_active: "نشط", full_name_en: "الاسم بالإنجليزية", name_en: "الاسم بالإنجليزية", name_fr: "الاسم بالفرنسية", building_type: "نوع المبنى", address: "العنوان", country: "الدولة", total_area: "المساحة الإجمالية", construction_year: "سنة الإنشاء", operational_status: "الحالة التشغيلية", parent_space_id: "المساحة الرئيسية", model: "الطراز", serial_number: "الرقم التسلسلي", purchase_date: "تاريخ الشراء", warranty_expiry: "انتهاء الضمان", installation_date: "تاريخ التركيب", requester_id: "مقدم الطلب", title_en: "العنوان بالإنجليزية", title_fr: "العنوان بالفرنسية", description: "الوصف", request_status: "حالة الطلب", assigned_to: "الفني المسؤول", scheduled_start: "بداية الجدولة", scheduled_end: "نهاية الجدولة", labor_cost: "تكلفة العمالة", material_cost: "تكلفة المواد", unit: "الوحدة", password: "كلمة مرور جديدة", notes: "ملاحظات",
 };
 
 export default function App() {
@@ -52,6 +65,7 @@ export default function App() {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
+  const [editingRow, setEditingRow] = useState<Record<string, unknown> | null>(null);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -63,7 +77,7 @@ export default function App() {
 
   async function loadModule(key: ModuleKey, currentToken = token, currentProfile = profile) {
     if (!currentProfile) return;
-    setActive(key); setLoading(true); setError(""); setNotice("");
+    setActive(key); setLoading(true); setError(""); setNotice(""); setEditingRow(null); setShowCreate(false);
     try { setRows(await getModuleData(currentToken, currentProfile.organization_id, key)); }
     catch (e) { setRows([]); setError(e instanceof Error ? e.message : "تعذر تحميل البيانات"); }
     finally { setLoading(false); }
@@ -85,23 +99,29 @@ export default function App() {
     const data: Record<string, unknown> = Object.fromEntries([...form.entries()].filter(([, value]) => value !== ""));
     setBusy(true); setError(""); setNotice("");
     try {
-      if (active === "users") {
+      if (editingRow) {
+        if (active === "users") {
+          await updateUser(token, String(editingRow.id), data);
+        } else if (active === "contracts") {
+          if (data.contract_value) data.contract_value = Number(data.contract_value);
+          await updateContract(token, String(editingRow.id), data);
+        } else {
+          await updateModule(token, active as ModuleKey, String(editingRow.id), { ...editingRow, ...data });
+        }
+      } else if (active === "users") {
         await createUser(token, data);
-
       } else if (active === "contracts") {
         if (data.contract_value) data.contract_value = Number(data.contract_value);
         await createContract(token, data);
-
       } else {
         if (active !== "spaces") data.organization_id = profile.organization_id;
         if (active === "maintenance") data.requester_id = profile.id;
         await createModule(token, profile.organization_id, active as ModuleKey, data);
-
       }
-      const successMessage = active === "users" ? "تم إنشاء المستخدم بنجاح." : active === "contracts" ? "تم إنشاء العقد بنجاح." : "تم إنشاء السجل بنجاح.";
-      setShowCreate(false);
+      const message = editingRow ? "تم تحديث السجل بنجاح." : active === "users" ? "تم إنشاء المستخدم بنجاح." : active === "contracts" ? "تم إنشاء العقد بنجاح." : "تم إنشاء السجل بنجاح.";
+      setShowCreate(false); setEditingRow(null);
       await loadModule(active as ModuleKey);
-      setNotice(successMessage);
+      setNotice(message);
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ البيانات"); }
     finally { setBusy(false); }
   }
