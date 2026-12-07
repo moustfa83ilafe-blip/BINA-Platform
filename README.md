@@ -1,46 +1,28 @@
-
 # BINA Platform
-## Integrated Facility Management System
 
-BINA is an integrated digital platform for managing,
-operating, and maintaining facilities and buildings.
+Integrated Facility Management Platform for organizations, buildings, spaces, assets, maintenance, work orders, inventory and contracts.
 
-## Platform Identity
-- Brand: BINA Libya
-- Type: Facility Management Platform
-- Version: 1.0
-- Languages: Arabic, English, French
+## Stack
+- API: Python 3.12, FastAPI, SQLAlchemy 2, Alembic
+- Database: PostgreSQL 16, schema `bina`
+- Authentication: JWT access tokens and Argon2 password hashing
+- Frontend: React 18, TypeScript and Vite (Arabic RTL starter)
+- Local orchestration: Docker Compose
 
-## Main Modules
+## Quick start
+1. Copy `.env.example` to `.env` and set a unique `JWT_SECRET_KEY` and database password.
+2. Run `docker compose up --build` from the repository root.
+3. API docs: http://localhost:8000/docs
+4. Frontend: http://localhost:5173
 
-1. Organization Management
-2. User Management
-3. Buildings Management
-4. Assets Management
-5. Maintenance Management
-6. Work Orders
-7. Complaints and Requests
-8. Inventory Management
-9. Contracts Management
-10. Reports and Analytics
-11. Dashboard
-12. Notifications
+The first organization administrator can be bootstrapped with `POST /api/v1/auth/register`; sign in with `POST /api/v1/auth/login`, then use the bearer token with `GET /api/v1/auth/me`.
 
-## Technology Stack
+## Backend tests
+`cd backend && pip install -r requirements.txt && PYTHONPATH=. DATABASE_URL=sqlite:///./test.db JWT_SECRET_KEY=local-test-secret pytest -q`
 
-- Backend: Python FastAPI
-- Database: PostgreSQL
-- Frontend: React
-- Deployment: Docker
-
-## Project Structure
-
-- backend/
-- frontend/
-- database/
-- docs/
-- deployment/
-
-## Project Status
-
-Initial development phase.
+## Important deployment notes
+- Never use the example JWT or database secrets in production.
+- Restrict `CORS_ORIGINS` to trusted frontend origins.
+- Apply reviewed Alembic migrations before deploying schema changes.
+- The API now requires authentication for business routes and applies organization scoping to ORM reads and writes. Individual role policies still need to be assigned to each business action before production deployment.
+- Public administrator registration is intended only for initial tenant bootstrap; disable or protect it after provisioning in a production environment.

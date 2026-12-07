@@ -14,13 +14,19 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     try:
         claims = decode_access_token(token)
         user_id, org_id = UUID(claims["sub"]), UUID(claims["org"])
-    except (jwt.PyJWTError, KeyError, TypeError, ValueError): raise error
+    except (jwt.PyJWTError, KeyError, TypeError, ValueError):
+        raise error
     user = db.query(User).filter(User.id == user_id, User.organization_id == org_id, User.is_active.is_(True)).first()
-    if user is None: raise error
+    if user is None:
+        raise error
+    db.info["organization_id"] = org_id
+    db.info["user_id"] = user.id
+    db.info["user_role"] = user.role
     return user
 
 def require_roles(*roles: str):
     def checker(user: User = Depends(get_current_user)) -> User:
-        if user.role not in roles: raise HTTPException(status_code=403, detail="You do not have permission to perform this action")
+        if user.role not in roles:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission to perform this action")
         return user
     return checker
