@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.database import SessionLocal
 from app.main import app
-from app.models import Attachment, AuditLog, Building, Organization, User
+from app.models import Attachment, AuditLog, Building, Organization, User, WorkOrder
 from app.security import hash_password
 
 client = TestClient(app)
