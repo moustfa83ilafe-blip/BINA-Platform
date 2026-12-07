@@ -827,6 +827,11 @@ const translations: Record<string, { en: string; fr: string }> = {
   },
 
   "مرحباً،": { "en": "Hello,", "fr": "Bonjour," },
+  "مرفقات:": { "en": "Attachments:", "fr": "Pièces jointes :" },
+  "تعذر تنفيذ الطلب": { "en": "Could not complete the request", "fr": "Impossible d’effectuer la demande" },
+  "تعذر رفع الملف": { "en": "Could not upload file", "fr": "Impossible de téléverser le fichier" },
+  "تعذر تنزيل المرفق": { "en": "Could not download attachment", "fr": "Impossible de télécharger la pièce jointe" },
+  "تعذر تصدير التقرير": { "en": "Could not export report", "fr": "Impossible d’exporter le rapport" },
   "عنوان الموقع": { "en": "Address", "fr": "Adresse" },
   "بداية التنفيذ الفعلية": { "en": "Actual Start", "fr": "Début réel" },
   "نهاية التنفيذ الفعلية": { "en": "Actual End", "fr": "Fin réelle" }
