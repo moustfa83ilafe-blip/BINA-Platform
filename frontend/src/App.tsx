@@ -141,7 +141,7 @@ export default function App() {
   const canManage = profile?.role === "admin" || profile?.role === "manager";
   const canManageUsers = profile?.role === "admin" || profile?.role === "manager";
   const canCreateActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active)) || (profile?.role === "technician" && ["maintenance", "work-orders", "work-order-materials"].includes(active));
-  const visibleModules = useMemo(() => modules.filter(m => m.key !== "users" || canManageUsers), [canManageUsers]);
+  const visibleModules = useMemo(() => modules.filter(m => !["users", "audit-logs"].includes(m.key) || canManageUsers), [canManageUsers]);
 
   if (!token || !profile) return (
     <main className="login-shell"><section className="login-card">
