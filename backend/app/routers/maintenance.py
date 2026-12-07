@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.database import get_db
 from app.models import MaintenanceRequest
+from app.notification_service import notify_roles
 from app.schemas.maintenance import (
     MaintenanceRequestCreate,
     MaintenanceRequestResponse
@@ -30,6 +31,13 @@ def create_request(
     request = MaintenanceRequest(**data.model_dump())
 
     db.add(request)
+    notify_roles(
+        db, request.organization_id, {\"admin\", \"manager\", \"engineer\"},
+        exclude_user_id=request.requester_id,
+        title_ar=\"طلب صيانة جديد\",
+        message=f\"تم تسجيل طلب الصيانة رقم {request.request_number}: {request.title_ar}\",
+        notification_type=\"maintenance_created\",
+    )
 
     try:
         db.commit()
