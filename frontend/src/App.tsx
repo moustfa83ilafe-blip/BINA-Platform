@@ -34,7 +34,7 @@ const editFields: Record<ModuleKey, string[]> = {
   maintenance: ["building_id", "asset_id", "requester_id", "request_number", "title_ar", "title_en", "title_fr", "description", "priority", "request_status"],
   "work-orders": ["request_id", "building_id", "asset_id", "assigned_to", "work_order_number", "title_ar", "title_en", "title_fr", "description", "work_type", "priority", "status", "scheduled_start", "scheduled_end", "actual_start", "actual_end", "labor_cost", "material_cost"],
   inventory: ["item_code", "name_ar", "name_en", "name_fr", "category", "unit", "quantity", "minimum_quantity", "unit_cost"],
-  "work-order-materials": ["work_order_id", "inventory_item_id", "quantity_used", "unit_cost"],
+  "work-order-materials": ["quantity_used", "unit_cost"],
   contracts: ["contract_number", "title_ar", "title_en", "title_fr", "contractor_name", "start_date", "end_date", "contract_value", "contract_status"],
   users: ["full_name_ar", "full_name_en", "email", "phone", "role", "preferred_language", "password"],
   "audit-logs": [],
