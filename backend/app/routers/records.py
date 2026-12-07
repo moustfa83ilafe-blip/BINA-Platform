@@ -55,6 +55,35 @@ def replace_record(
     model, schema, allowed_roles = config
     if user.role not in allowed_roles:
         raise HTTPException(status_code=403, detail="Your role cannot update this resource")
+    if user.role == "technician":
+        technician_fields = {
+            "maintenance": {"description", "request_status"},
+            "work-orders": {"description", "status", "actual_start", "actual_end"},
+            "work-order-materials": {"quantity_used", "unit_cost"},
+        }
+        record = get_owned_record(db, model, record_id, user.organization_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail="Record not found")
+        try:
+            validated = schema.model_validate(payload)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail=exc.errors(include_url=False, include_context=False, include_input=False))
+        values = validated.model_dump()
+        supplied_org = values.pop("organization_id", user.organization_id)
+        if supplied_org != user.organization_id:
+            raise HTTPException(status_code=403, detail="Cross-organization updates are not allowed")
+        allowed_fields = technician_fields.get(resource, set())
+        if set(values) - allowed_fields:
+            raise HTTPException(status_code=403, detail="Technicians may update only operational progress fields")
+        for key, value in values.items():
+            setattr(record, key, value)
+        try:
+            db.commit()
+            db.refresh(record)
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="Update conflicts with an existing record or relationship")
+        return {"id": str(record.id), "resource": resource, "updated": True}
     record = get_owned_record(db, model, record_id, user.organization_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Record not found")
@@ -119,7 +148,8 @@ def delete_record(
     if config is None:
         raise HTTPException(status_code=404, detail="Unknown resource")
     model, _, allowed_roles = config
-    if user.role not in allowed_roles:
+    delete_roles = allowed_roles - {"technician"}
+    if user.role not in delete_roles:
         raise HTTPException(status_code=403, detail="Your role cannot delete this resource")
     record = get_owned_record(db, model, record_id, user.organization_id)
     if record is None:
