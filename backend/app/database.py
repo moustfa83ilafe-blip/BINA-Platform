@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, event, select
+from sqlalchemy import create_engine, event, inspect, select
 from sqlalchemy.orm import declarative_base, sessionmaker, Session as OrmSession, with_loader_criteria
 from app.config import settings
 
@@ -35,7 +35,7 @@ def _validate_tenant_and_role_writes(session, flush_context, instances):
     role = session.info.get("user_role", "viewer")
     manager_roles = {"admin", "manager"}
     engineer_models = {"Building", "BuildingSpace", "Asset", "MaintenanceRequest", "WorkOrder", "WorkOrderMaterial", "InventoryItem", "Contract", "Attachment"}
-    technician_models = {"MaintenanceRequest", "WorkOrder", "WorkOrderMaterial", "Attachment"}
+    technician_models = {"MaintenanceRequest", "WorkOrder", "WorkOrderMaterial", "InventoryItem", "Attachment"}
     for obj in list(session.new) + list(session.dirty) + list(session.deleted):
         model_name = type(obj).__name__
         if model_name == "Notification":
@@ -49,6 +49,15 @@ def _validate_tenant_and_role_writes(session, flush_context, instances):
         if model_name == "Organization":
             if obj in session.new or (obj.id is not None and obj.id != org_id):
                 raise AuthorizationError("Organization provisioning is restricted to the onboarding process")
+        if role == "technician" and model_name == "InventoryItem":
+            if obj in session.new or obj in session.deleted:
+                raise AuthorizationError("Technicians cannot create or delete inventory items")
+            changed_fields = {
+                attribute.key for attribute in inspect(obj).attrs
+                if attribute.history.has_changes()
+            }
+            if changed_fields - {"quantity"}:
+                raise AuthorizationError("Technicians may only change inventory quantity through material usage")
         if role not in manager_roles:
             allowed = engineer_models if role == "engineer" else technician_models if role == "technician" else set()
             if model_name not in allowed:
