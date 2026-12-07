@@ -1,17 +1,18 @@
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import { Language, t as translate } from "./i18n";
 import { createContract, createModule, createUser, deleteModule, getDashboardSummary, getModuleData, getProfile, login, ModuleKey, Profile, DashboardSummary, updateContract, updateModule, updateUser, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, NotificationItem, AttachmentItem, getAttachments, uploadAttachment, downloadAttachment, deleteAttachment, exportModuleCsv } from "./api";
 
 const modules: { key: ModuleKey; label: string; icon: string }[] = [
-  { key: "buildings", label: "المباني", icon: "▦" },
-  { key: "spaces", label: "المساحات", icon: "⌂" },
-  { key: "assets", label: "الأصول", icon: "⚙" },
-  { key: "maintenance", label: "طلبات الصيانة", icon: "🔧" },
-  { key: "work-orders", label: "أوامر العمل", icon: "▤" },
-  { key: "inventory", label: "المخزون", icon: "▣" },
-  { key: "contracts", label: "العقود", icon: "▧" },
-  { key: "work-order-materials", label: "مواد أوامر العمل", icon: "▣" },
-  { key: "audit-logs", label: "سجل التدقيق", icon: "◷" },
-  { key: "users", label: "المستخدمون", icon: "♙" },
+  { key: "buildings", label: t("المباني"), icon: "▦" },
+  { key: "spaces", label: t("المساحات"), icon: "⌂" },
+  { key: "assets", label: t("الأصول"), icon: "⚙" },
+  { key: "maintenance", label: t("طلبات الصيانة"), icon: "🔧" },
+  { key: "work-orders", label: t("أوامر العمل"), icon: "▤" },
+  { key: "inventory", label: t("المخزون"), icon: "▣" },
+  { key: "contracts", label: t("العقود"), icon: "▧" },
+  { key: "work-order-materials", label: t("مواد أوامر العمل"), icon: "▣" },
+  { key: "audit-logs", label: t("سجل التدقيق"), icon: "◷" },
+  { key: "users", label: t("المستخدمون"), icon: "♙" },
 ];
 
 const titles: Record<ModuleKey, string[]> = {
@@ -41,77 +42,88 @@ const editFields: Record<ModuleKey, string[]> = {
 };
 
 const labels: Record<string, string> = {
-  building_code: "رمز المبنى",
-  name_ar: "الاسم",
-  city: "المدينة",
-  number_of_floors: "الطوابق",
-  operational_status: "الحالة التشغيلية",
-  space_code: "رمز المساحة",
-  space_type: "نوع المساحة",
-  floor_number: "الطابق",
-  area: "المساحة",
-  asset_code: "رمز الأصل",
-  category: "التصنيف",
-  asset_status: "حالة الأصل",
-  criticality: "الأهمية",
-  request_number: "رقم الطلب",
-  title_ar: "العنوان",
-  priority: "الأولوية",
-  request_status: "حالة الطلب",
-  requested_at: "تاريخ الطلب",
-  work_order_number: "رقم أمر العمل",
-  work_type: "نوع العمل",
-  status: "الحالة",
-  action: "العملية",
-  entity_type: "نوع السجل",
-  entity_id: "معرّف السجل",
-  user_id: "معرّف المستخدم",
-  work_order_id: "معرّف أمر العمل",
-  inventory_item_id: "معرّف الصنف",
-  quantity_used: "الكمية المستخدمة",
-  created_at: "تاريخ الإنشاء",
-  item_code: "رمز الصنف",
-  quantity: "الكمية",
-  minimum_quantity: "حد إعادة الطلب",
-  unit_cost: "تكلفة الوحدة",
-  contract_number: "رقم العقد",
-  contractor_name: "المقاول",
-  contract_status: "حالة العقد",
-  end_date: "تاريخ الانتهاء",
-  full_name_ar: "اسم المستخدم",
-  email: "البريد الإلكتروني",
-  role: "الدور",
-  preferred_language: "اللغة",
-  is_active: "نشط",
-  full_name_en: "الاسم بالإنجليزية",
-  name_en: "الاسم بالإنجليزية",
-  name_fr: "الاسم بالفرنسية",
-  building_type: "نوع المبنى",
-  address: "العنوان",
-  country: "الدولة",
-  total_area: "المساحة الإجمالية",
-  construction_year: "سنة الإنشاء",
-  parent_space_id: "المساحة الرئيسية",
-  model: "الطراز",
-  serial_number: "الرقم التسلسلي",
-  purchase_date: "تاريخ الشراء",
-  warranty_expiry: "انتهاء الضمان",
-  installation_date: "تاريخ التركيب",
-  requester_id: "مقدم الطلب",
-  title_en: "العنوان بالإنجليزية",
-  title_fr: "العنوان بالفرنسية",
-  description: "الوصف",
-  assigned_to: "الفني المسؤول",
-  scheduled_start: "بداية الجدولة",
-  scheduled_end: "نهاية الجدولة",
-  labor_cost: "تكلفة العمالة",
-  material_cost: "تكلفة المواد",
-  unit: "الوحدة",
-  password: "كلمة مرور جديدة",
-  notes: "ملاحظات",
+  building_code: t("رمز المبنى"),
+  name_ar: t("الاسم"),
+  city: t("المدينة"),
+  number_of_floors: t("الطوابق"),
+  operational_status: t("الحالة التشغيلية"),
+  space_code: t("رمز المساحة"),
+  space_type: t("نوع المساحة"),
+  floor_number: t("الطابق"),
+  area: t("المساحة"),
+  asset_code: t("رمز الأصل"),
+  category: t("التصنيف"),
+  asset_status: t("حالة الأصل"),
+  criticality: t("الأهمية"),
+  request_number: t("رقم الطلب"),
+  title_ar: t("العنوان"),
+  priority: t("الأولوية"),
+  request_status: t("حالة الطلب"),
+  requested_at: t("تاريخ الطلب"),
+  work_order_number: t("رقم أمر العمل"),
+  work_type: t("نوع العمل"),
+  status: t("الحالة"),
+  action: t("العملية"),
+  entity_type: t("نوع السجل"),
+  entity_id: t("معرّف السجل"),
+  user_id: t("معرّف المستخدم"),
+  work_order_id: t("معرّف أمر العمل"),
+  inventory_item_id: t("معرّف الصنف"),
+  quantity_used: t("الكمية المستخدمة"),
+  created_at: t("تاريخ الإنشاء"),
+  item_code: t("رمز الصنف"),
+  quantity: t("الكمية"),
+  minimum_quantity: t("حد إعادة الطلب"),
+  unit_cost: t("تكلفة الوحدة"),
+  contract_number: t("رقم العقد"),
+  contractor_name: t("المقاول"),
+  contract_status: t("حالة العقد"),
+  end_date: t("تاريخ الانتهاء"),
+  full_name_ar: t("اسم المستخدم"),
+  email: t("البريد الإلكتروني"),
+  role: t("الدور"),
+  preferred_language: t("اللغة"),
+  is_active: t("نشط"),
+  full_name_en: t("الاسم بالإنجليزية"),
+  name_en: t("الاسم بالإنجليزية"),
+  name_fr: t("الاسم بالفرنسية"),
+  building_type: t("نوع المبنى"),
+  address: t("العنوان"),
+  country: t("الدولة"),
+  total_area: t("المساحة الإجمالية"),
+  construction_year: t("سنة الإنشاء"),
+  parent_space_id: t("المساحة الرئيسية"),
+  model: t("الطراز"),
+  serial_number: t("الرقم التسلسلي"),
+  purchase_date: t("تاريخ الشراء"),
+  warranty_expiry: t("انتهاء الضمان"),
+  installation_date: t("تاريخ التركيب"),
+  requester_id: t("مقدم الطلب"),
+  title_en: t("العنوان بالإنجليزية"),
+  title_fr: t("العنوان بالفرنسية"),
+  description: t("الوصف"),
+  assigned_to: t("الفني المسؤول"),
+  scheduled_start: t("بداية الجدولة"),
+  scheduled_end: t("نهاية الجدولة"),
+  labor_cost: t("تكلفة العمالة"),
+  material_cost: t("تكلفة المواد"),
+  unit: t("الوحدة"),
+  password: t("كلمة مرور جديدة"),
+  notes: t("ملاحظات"),
 };
 
 export default function App() {
+  const [language, setLanguage] = useState<Language>(() => {
+    const saved = sessionStorage.getItem("bina_language");
+    return saved === "en" || saved === "fr" ? saved : "ar";
+  });
+  const t = (value: string) => translate(value, language);
+  const cycleLanguage = () => setLanguage(current => current === "ar" ? "en" : current === "en" ? "fr" : "ar");
+  useEffect(() => {
+    sessionStorage.setItem("bina_language", language);
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+  }, [language]);
   const [token, setToken] = useState(sessionStorage.getItem("bina_token") ?? "");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [organizationCode, setOrganizationCode] = useState("");
@@ -147,7 +159,7 @@ export default function App() {
     setSummaryLoading(true);
     getDashboardSummary(token)
       .then(data => { if (activeRequest) setSummary(data); })
-      .catch(e => { if (activeRequest) setError(e instanceof Error ? e.message : "تعذر تحميل مؤشرات لوحة التحكم"); })
+      .catch(e => { if (activeRequest) setError(e instanceof Error ? e.message : t("تعذر تحميل مؤشرات لوحة التحكم")); })
       .finally(() => { if (activeRequest) setSummaryLoading(false); });
     return () => { activeRequest = false; };
   }, [token, profile?.id]);
@@ -166,18 +178,18 @@ export default function App() {
     setShowNotifications(value => !value);
     if (!showNotifications) {
       try { setNotifications(await getNotifications(token)); await refreshNotificationCount(token); }
-      catch (e) { setError(e instanceof Error ? e.message : "تعذر تحميل الإشعارات"); }
+      catch (e) { setError(e instanceof Error ? e.message : t("تعذر تحميل الإشعارات")); }
     }
   }
 
   async function readNotification(id: string) {
     try { await markNotificationRead(token, id); setNotifications(items => items.map(item => item.id === id ? { ...item, is_read: true } : item)); await refreshNotificationCount(); }
-    catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديث الإشعار"); }
+    catch (e) { setError(e instanceof Error ? e.message : t("تعذر تحديث الإشعار")); }
   }
 
   async function readAllNotifications() {
     try { await markAllNotificationsRead(token); setNotifications(items => items.map(item => ({ ...item, is_read: true }))); setUnreadCount(0); }
-    catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديد الإشعارات كمقروءة"); }
+    catch (e) { setError(e instanceof Error ? e.message : t("تعذر تحديد الإشعارات كمقروءة")); }
   }
 
   async function exportCurrentModule() {
@@ -187,8 +199,8 @@ export default function App() {
       const blob = await exportModuleCsv(token, active);
       const url = URL.createObjectURL(blob); const link = document.createElement("a");
       link.href = url; link.download = `bina-${active}.csv`; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
-      setNotice("تم تجهيز ملف CSV للتنزيل.");
-    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تصدير التقرير"); }
+      setNotice(t("تم تجهيز ملف CSV للتنزيل."));
+    } catch (e) { setError(e instanceof Error ? e.message : t("تعذر تصدير التقرير")); }
     finally { setBusy(false); }
   }
 
@@ -200,7 +212,7 @@ export default function App() {
     const target = { type, id: String(row.id), label: String(row.name_ar ?? row.title_ar ?? row.asset_code ?? row.building_code ?? row.request_number ?? row.work_order_number ?? row.id) };
     setAttachmentTarget(target); setAttachmentBusy(true); setError("");
     try { setAttachmentItems(await getAttachments(token, target.type, target.id)); }
-    catch (e) { setError(e instanceof Error ? e.message : "تعذر تحميل المرفقات"); setAttachmentItems([]); }
+    catch (e) { setError(e instanceof Error ? e.message : t("تعذر تحميل المرفقات")); setAttachmentItems([]); }
     finally { setAttachmentBusy(false); }
   }
 
@@ -211,21 +223,21 @@ export default function App() {
     try {
       await uploadAttachment(token, attachmentTarget.type, attachmentTarget.id, file);
       setAttachmentItems(await getAttachments(token, attachmentTarget.type, attachmentTarget.id));
-      setNotice("تم رفع المرفق بنجاح.");
-    } catch (e) { setError(e instanceof Error ? e.message : "تعذر رفع المرفق"); }
+      setNotice(t("تم رفع المرفق بنجاح."));
+    } catch (e) { setError(e instanceof Error ? e.message : t("تعذر رفع المرفق")); }
     finally { setAttachmentBusy(false); event.target.value = ""; }
   }
 
   async function saveAttachment(item: AttachmentItem) {
     try { const blob = await downloadAttachment(token, item.id); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = item.original_filename; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url); }
-    catch (e) { setError(e instanceof Error ? e.message : "تعذر تنزيل المرفق"); }
+    catch (e) { setError(e instanceof Error ? e.message : t("تعذر تنزيل المرفق")); }
   }
 
   async function removeAttachment(item: AttachmentItem) {
-    if (!attachmentTarget || !window.confirm("هل تريد حذف هذا المرفق؟")) return;
+    if (!attachmentTarget || !window.confirm(t("هل تريد حذف هذا المرفق؟"))) return;
     setAttachmentBusy(true);
-    try { await deleteAttachment(token, item.id); setAttachmentItems(items => items.filter(entry => entry.id !== item.id)); setNotice("تم حذف المرفق."); }
-    catch (e) { setError(e instanceof Error ? e.message : "تعذر حذف المرفق"); }
+    try { await deleteAttachment(token, item.id); setAttachmentItems(items => items.filter(entry => entry.id !== item.id)); setNotice(t("تم حذف المرفق.")); }
+    catch (e) { setError(e instanceof Error ? e.message : t("تعذر حذف المرفق")); }
     finally { setAttachmentBusy(false); }
   }
 
@@ -233,7 +245,7 @@ export default function App() {
     if (!currentProfile) return;
     setActive(key); setLoading(true); setError(""); setNotice(""); setEditingRow(null); setShowCreate(false); setAttachmentTarget(null); setAttachmentItems([]);
     try { setRows(await getModuleData(currentToken, currentProfile.organization_id, key)); }
-    catch (e) { setRows([]); setError(e instanceof Error ? e.message : "تعذر تحميل البيانات"); }
+    catch (e) { setRows([]); setError(e instanceof Error ? e.message : t("تعذر تحميل البيانات")); }
     finally { setLoading(false); }
   }
 
@@ -243,7 +255,7 @@ export default function App() {
       const result = await login(organizationCode, email, password);
       sessionStorage.setItem("bina_token", result.access_token);
       setProfile(result.user); setToken(result.access_token);
-    } catch (e) { setError(e instanceof Error ? e.message : "حدث خطأ غير متوقع"); }
+    } catch (e) { setError(e instanceof Error ? e.message : t("حدث خطأ غير متوقع")); }
     finally { setBusy(false); }
   }
 
@@ -273,22 +285,22 @@ export default function App() {
         if (active === "maintenance") data.requester_id = profile.id;
         await createModule(token, profile.organization_id, active as ModuleKey, data);
       }
-      const message = editingRow ? "تم تحديث السجل بنجاح." : active === "users" ? "تم إنشاء المستخدم بنجاح." : active === "contracts" ? "تم إنشاء العقد بنجاح." : "تم إنشاء السجل بنجاح.";
+      const message = editingRow ? t("تم تحديث السجل بنجاح.") : active === "users" ? t("تم إنشاء المستخدم بنجاح.") : active === "contracts" ? t("تم إنشاء العقد بنجاح.") : t("تم إنشاء السجل بنجاح.");
       setShowCreate(false); setEditingRow(null);
       await loadModule(active as ModuleKey);
       setNotice(message);
-    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ البيانات"); }
+    } catch (e) { setError(e instanceof Error ? e.message : t("تعذر حفظ البيانات")); }
     finally { setBusy(false); }
   }
 
   async function deleteRow(id: string) {
-    if (!window.confirm("هل تريد حذف هذا السجل؟ قد يُرفض الحذف إذا كان مرتبطاً بسجلات أخرى.")) return;
+    if (!window.confirm(t("هل تريد حذف هذا السجل؟ قد يُرفض الحذف إذا كان مرتبطاً بسجلات أخرى."))) return;
     setError(""); setNotice("");
     try {
       await deleteModule(token, active as ModuleKey, id);
       await loadModule(active as ModuleKey);
-      setNotice("تم حذف السجل.");
-    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حذف السجل"); }
+      setNotice(t("تم حذف السجل."));
+    } catch (e) { setError(e instanceof Error ? e.message : t("تعذر حذف السجل")); }
   }
 
   function startEdit(row: Record<string, unknown>) {
@@ -305,8 +317,8 @@ export default function App() {
     try {
       await updateUser(token, id, { is_active: nextActive });
       await loadModule("users");
-      setNotice(nextActive ? "تم تفعيل المستخدم." : "تم تعطيل المستخدم.");
-    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديث المستخدم"); }
+      setNotice(nextActive ? t("تم تفعيل المستخدم.") : t("تم تعطيل المستخدم."));
+    } catch (e) { setError(e instanceof Error ? e.message : t("تعذر تحديث المستخدم")); }
   }
 
   async function toggleContract(row: Record<string, unknown>) {
@@ -316,8 +328,8 @@ export default function App() {
     try {
       await updateContract(token, id, { contract_status: nextStatus });
       await loadModule("contracts");
-      setNotice(nextStatus === "closed" ? "تم إغلاق العقد." : "تم إعادة فتح العقد.");
-    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديث العقد"); }
+      setNotice(nextStatus === "closed" ? t("تم إغلاق العقد.") : t("تم إعادة فتح العقد."));
+    } catch (e) { setError(e instanceof Error ? e.message : t("تعذر تحديث العقد")); }
   }
 
   const canManage = profile?.role === "admin" || profile?.role === "manager";
@@ -339,133 +351,133 @@ export default function App() {
   const visibleModules = useMemo(() => modules.filter(m => !["users", "audit-logs"].includes(m.key) || canManageUsers), [canManageUsers]);
 
   if (!token || !profile) return (
-    <main className="login-shell"><section className="login-card">
-      <div className="brand-mark">B</div><p className="eyebrow">BINA PLATFORM</p>
-      <h1>مرحباً بعودتك</h1><p className="muted">منصة إدارة وتشغيل وصيانة المرافق</p>
+    <main className="login-shell" dir={language === "ar" ? "rtl" : "ltr"} lang={language}><section className="login-card">
+      <div className="language-switch-wrap"><button type="button" className="secondary-action language-switch" onClick={cycleLanguage}>{language === "ar" ? "English" : language === "en" ? "Français" : "العربية"}</button></div><div className="brand-mark">B</div><p className="eyebrow">BINA PLATFORM</p>
+      <h1>{t("مرحباً بعودتك")}</h1><p className="muted">{t("منصة إدارة وتشغيل وصيانة المرافق")}</p>
       <form onSubmit={submitLogin}>
-        <label>رمز المؤسسة<input required value={organizationCode} onChange={e => setOrganizationCode(e.target.value)} autoComplete="organization" /></label>
-        <label>البريد الإلكتروني<input type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" /></label>
-        <label>كلمة المرور<input type="password" required value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" /></label>
+        <label>{t("رمز المؤسسة")}<input required value={organizationCode} onChange={e => setOrganizationCode(e.target.value)} autoComplete="organization" /></label>
+        <label>{t("البريد الإلكتروني")}<input type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" /></label>
+        <label>{t("كلمة المرور")}<input type="password" required value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" /></label>
         {error && <p className="error" role="alert">{error}</p>}
-        <button disabled={busy}>{busy ? "جارٍ تسجيل الدخول..." : "تسجيل الدخول"}</button>
-      </form><small>يتم إنشاء المؤسسة والمدير الأول عبر إجراء التهيئة الأولية الآمن.</small>
+        <button disabled={busy}>{busy ? t("جارٍ تسجيل الدخول...") : t("تسجيل الدخول")}</button>
+      </form><small>{t("يتم إنشاء المؤسسة والمدير الأول عبر إجراء التهيئة الأولية الآمن.")}</small>
     </section></main>
   );
 
-  const activeLabel = modules.find(m => m.key === active)?.label ?? "لوحة التحكم";
+  const activeLabel = modules.find(m => m.key === active)?.label ?? t("لوحة التحكم");
   const columns = active === "dashboard" ? [] : titles[active as ModuleKey];
 
-  return <main className="app-shell">
+  return <main className="app-shell" dir={language === "ar" ? "rtl" : "ltr"} lang={language}>
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark small">B</span><strong>BINA</strong></div>
       <nav>
-        <button className={active === "dashboard" ? "nav-item active" : "nav-item"} onClick={() => { setActive("dashboard"); setRows([]); setError(""); }}>▦　لوحة التحكم</button>
+        <button className={active === "dashboard" ? "nav-item active" : "nav-item"} onClick={() => { setActive("dashboard"); setRows([]); setError(""); }}>{t("▦　لوحة التحكم")}</button>
         {visibleModules.map(m => <button key={m.key} className={active === m.key ? "nav-item active" : "nav-item"} onClick={() => loadModule(m.key)}>{m.icon}　{m.label}</button>)}
       </nav>
-      <button className="logout" onClick={() => { sessionStorage.removeItem("bina_token"); setToken(""); setProfile(null); setRows([]); }}>تسجيل الخروج</button>
+      <button className="logout" onClick={() => { sessionStorage.removeItem("bina_token"); setToken(""); setProfile(null); setRows([]); }}>{t("تسجيل الخروج")}</button>
     </aside>
     <section className="workspace">
-      <header><div><p className="eyebrow">مساحة العمل</p><h1>{active === "dashboard" ? "لوحة التحكم" : activeLabel}</h1></div><div className="header-actions"><button className="notification-toggle" onClick={openNotifications} aria-expanded={showNotifications}>الإشعارات <span>{unreadCount}</span></button><div className="user-chip">{profile.full_name_ar} · {profile.role}</div></div></header>
-      {showNotifications && <section className="notification-panel" aria-label="الإشعارات"><div className="notification-heading"><strong>صندوق الإشعارات</strong><button className="secondary-action" onClick={readAllNotifications} disabled={unreadCount === 0}>تحديد الكل كمقروء</button></div>{notifications.length === 0 ? <p className="muted">لا توجد إشعارات حالياً.</p> : notifications.map(item => <article className={item.is_read ? "notification-item read" : "notification-item unread"} key={item.id}><div><strong>{item.title_ar || item.title_en || item.title_fr || "إشعار"}</strong><p>{item.message || "لا توجد تفاصيل إضافية."}</p><small>{new Date(item.created_at).toLocaleString("ar")}</small></div>{!item.is_read && <button className="secondary-action" onClick={() => readNotification(item.id)}>مقروء</button>}</article>)}</section>}
+      <header><div><p className="eyebrow">{t("مساحة العمل")}</p><h1>{active === "dashboard" ? t("لوحة التحكم") : activeLabel}</h1></div><div className="header-actions"><button type="button" className="secondary-action language-switch" onClick={cycleLanguage}>{language === "ar" ? "English" : language === "en" ? "Français" : "العربية"}</button><button className="notification-toggle" onClick={openNotifications} aria-expanded={showNotifications}>{t("الإشعارات")} <span>{unreadCount}</span></button><div className="user-chip">{profile.full_name_ar} · {profile.role}</div></div></header>
+      {showNotifications && <section className="notification-panel" aria-label=t("الإشعارات")><div className="notification-heading"><strong>{t("صندوق الإشعارات")}</strong><button className="secondary-action" onClick={readAllNotifications} disabled={unreadCount === 0}>{t("تحديد الكل كمقروء")}</button></div>{notifications.length === 0 ? <p className="muted">{t("لا توجد إشعارات حالياً.")}</p> : notifications.map(item => <article className={item.is_read ? "notification-item read" : "notification-item unread"} key={item.id}><div><strong>{item.title_ar || item.title_en || item.title_fr || t("إشعار")}</strong><p>{item.message || t("لا توجد تفاصيل إضافية.")}</p><small>{new Date(item.created_at).toLocaleString("ar")}</small></div>{!item.is_read && <button className="secondary-action" onClick={() => readNotification(item.id)}>{t("مقروء")}</button>}</article>)}</section>}
       {error && <div className="alert error" role="alert">{error}</div>}
       {notice && <div className="alert success" role="status">{notice}</div>}
       {active === "dashboard" ? <>
-        <div className="welcome"><h2>مرحباً، {profile.full_name_ar}</h2><p>ملخص تشغيلي مباشر لبيانات مؤسستك.</p></div>
-        {summaryLoading && <div className="empty">جارٍ تحميل المؤشرات التشغيلية...</div>}
+        <div className="welcome"><h2>مرحباً، {profile.full_name_ar}</h2><p>{t("ملخص تشغيلي مباشر لبيانات مؤسستك.")}</p></div>
+        {summaryLoading && <div className="empty">{t("جارٍ تحميل المؤشرات التشغيلية...")}</div>}
         {summary && <div className="summary-grid">
           {[
-            ["المباني", summary.buildings, "▦"],
-            ["المساحات", summary.spaces, "⌂"],
-            ["الأصول", summary.assets, "⚙"],
-            ["المستخدمون النشطون", summary.users, "♙"],
-            ["طلبات الصيانة المفتوحة", summary.open_maintenance, "🔧"],
-            ["أوامر العمل النشطة", summary.active_work_orders, "▤"],
-            ["أصناف منخفضة المخزون", summary.low_stock_items, "▣"],
-            ["عقود تنتهي خلال 30 يوماً", summary.contracts_expiring, "▧"],
+            [t("المباني"), summary.buildings, "▦"],
+            [t("المساحات"), summary.spaces, "⌂"],
+            [t("الأصول"), summary.assets, "⚙"],
+            [t("المستخدمون النشطون"), summary.users, "♙"],
+            [t("طلبات الصيانة المفتوحة"), summary.open_maintenance, "🔧"],
+            [t("أوامر العمل النشطة"), summary.active_work_orders, "▤"],
+            [t("أصناف منخفضة المخزون"), summary.low_stock_items, "▣"],
+            [t("عقود تنتهي خلال 30 يوماً"), summary.contracts_expiring, "▧"],
           ].map(([label, value, icon]) => <article className="summary-card" key={String(label)}>
             <span>{icon}</span><small>{label}</small><strong>{Number(value).toLocaleString("ar")}</strong>
           </article>)}
         </div>}
-        <div className="module-grid">{visibleModules.map(m => <button key={m.key} className="module-card" onClick={() => loadModule(m.key)}><span>{m.icon}</span><strong>{m.label}</strong><small>فتح الوحدة ←</small></button>)}</div>
-        <article className="panel"><h3>حالة الاتصال</h3><p>تم تسجيل الدخول بنجاح. يتم تحميل البيانات من واجهة BINA API مباشرة عند فتح كل وحدة.</p><span className="status">الجلسة نشطة</span></article>
+        <div className="module-grid">{visibleModules.map(m => <button key={m.key} className="module-card" onClick={() => loadModule(m.key)}><span>{m.icon}</span><strong>{m.label}</strong><small>{t("فتح الوحدة ←")}</small></button>)}</div>
+        <article className="panel"><h3>{t("حالة الاتصال")}</h3><p>{t("تم تسجيل الدخول بنجاح. يتم تحميل البيانات من واجهة BINA API مباشرة عند فتح كل وحدة.")}</p><span className="status">{t("الجلسة نشطة")}</span></article>
       </> : <>
-        <div className="toolbar"><p>السجلات: <strong>{rows.length}</strong></p>
-          {canCreateActive && <button onClick={() => setShowCreate(v => !v)}>{showCreate ? "إغلاق النموذج" : active === "users" ? "إضافة مستخدم" : active === "contracts" ? "إضافة عقد" : "إضافة سجل"}</button>}
-          <button className="secondary" onClick={() => loadModule(active as ModuleKey)}>تحديث</button>
-          <button className="secondary" onClick={exportCurrentModule} disabled={busy}>تصدير CSV</button>
+        <div className="toolbar"><p>{t("السجلات:")} <strong>{rows.length}</strong></p>
+          {canCreateActive && <button onClick={() => setShowCreate(v => !v)}>{showCreate ? t("إغلاق النموذج") : active === "users" ? t("إضافة مستخدم") : active === "contracts" ? t("إضافة عقد") : t("إضافة سجل")}</button>}
+          <button className="secondary" onClick={() => loadModule(active as ModuleKey)}>{t("تحديث")}</button>
+          <button className="secondary" onClick={exportCurrentModule} disabled={busy}>{t("تصدير CSV")}</button>
         </div>
         {showCreate && <form className="form-panel" onSubmit={submitCreate}>
-          <h3>{editingRow ? "تعديل السجل" : active === "users" ? "مستخدم جديد" : active === "contracts" ? "عقد جديد" : "سجل جديد"}</h3>
+          <h3>{editingRow ? t("تعديل السجل") : active === "users" ? t("مستخدم جديد") : active === "contracts" ? t("عقد جديد") : t("سجل جديد")}</h3>
           {editingRow ? <div className="form-grid">{editFields[active as ModuleKey].filter(field => profile.role !== "technician" || (active === "work-orders" && ["description", "status", "actual_start", "actual_end"].includes(field)) || (active === "maintenance" && ["description", "request_status"].includes(field)) || (active === "work-order-materials" && ["quantity_used", "unit_cost"].includes(field))).map(field => {
             const dateFields = ["purchase_date", "warranty_expiry", "installation_date", "start_date", "end_date"];
             const numberFields = ["total_area", "number_of_floors", "construction_year", "floor_number", "area", "labor_cost", "material_cost", "contract_value", "quantity", "minimum_quantity", "unit_cost", "quantity_used"];
             const type = field === "password" ? "password" : field === "email" ? "email" : dateFields.includes(field) ? "date" : ["scheduled_start", "scheduled_end", "actual_start", "actual_end"].includes(field) ? "datetime-local" : numberFields.includes(field) ? "number" : "text";
             const raw = editingRow[field];
             const value = raw === null || raw === undefined ? "" : type === "date" ? String(raw).slice(0, 10) : type === "datetime-local" ? String(raw).slice(0, 16) : String(raw);
-            if (field === "role") return <label key={field}>{labels[field] ?? field}<select name={field} defaultValue={value}>{profile.role === "admin" && <option value="admin">مدير نظام</option>}<option value="manager">مدير</option><option value="engineer">مهندس</option><option value="technician">فني</option><option value="staff">موظف</option><option value="viewer">مشاهد</option></select></label>;
-            if (field === "preferred_language") return <label key={field}>{labels[field] ?? field}<select name={field} defaultValue={value}><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option></select></label>;
-            return <label key={field}>{labels[field] ?? field}<input name={field} type={type} defaultValue={field === "password" ? "" : value} step={numberFields.includes(field) ? "0.01" : undefined} placeholder={field === "password" ? "اتركه فارغاً دون تغيير كلمة المرور" : undefined} /></label>;
+            if (field === "role") return <label key={field}>{labels[field] ?? field}<select name={field} defaultValue={value}>{profile.role === "admin" && <option value="admin">{t("مدير نظام")}</option>}<option value="manager">{t("مدير")}</option><option value="engineer">{t("مهندس")}</option><option value="technician">{t("فني")}</option><option value="staff">{t("موظف")}</option><option value="viewer">{t("مشاهد")}</option></select></label>;
+            if (field === "preferred_language") return <label key={field}>{labels[field] ?? field}<select name={field} defaultValue={value}><option value="ar">{t("العربية")}</option><option value="en">English</option><option value="fr">Français</option></select></label>;
+            return <label key={field}>{labels[field] ?? field}<input name={field} type={type} defaultValue={field === "password" ? "" : value} step={numberFields.includes(field) ? "0.01" : undefined} placeholder={field === "password" ? t("اتركه فارغاً دون تغيير كلمة المرور") : undefined} /></label>;
           })}</div> : active === "users" ? <>
-            <label>الاسم الكامل<input name="full_name_ar" required minLength={2} /></label>
-            <label>البريد الإلكتروني<input name="email" type="email" required /></label>
-            <label>كلمة المرور<input name="password" type="password" required minLength={10} /></label>
-            <label>رقم الهاتف<input name="phone" /></label>
-            <label>الدور<select name="role" defaultValue="staff">{profile.role === "admin" && <option value="admin">مدير نظام</option>}<option value="manager">مدير</option><option value="engineer">مهندس</option><option value="technician">فني</option><option value="staff">موظف</option><option value="viewer">مشاهد</option></select></label>
-            <label>اللغة<select name="preferred_language" defaultValue="ar"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option></select></label>
+            <label>{t("الاسم الكامل")}<input name="full_name_ar" required minLength={2} /></label>
+            <label>{t("البريد الإلكتروني")}<input name="email" type="email" required /></label>
+            <label>{t("كلمة المرور")}<input name="password" type="password" required minLength={10} /></label>
+            <label>{t("رقم الهاتف")}<input name="phone" /></label>
+            <label>{t("الدور")}<select name="role" defaultValue="staff">{profile.role === "admin" && <option value="admin">{t("مدير نظام")}</option>}<option value="manager">{t("مدير")}</option><option value="engineer">{t("مهندس")}</option><option value="technician">{t("فني")}</option><option value="staff">{t("موظف")}</option><option value="viewer">{t("مشاهد")}</option></select></label>
+            <label>{t("اللغة")}<select name="preferred_language" defaultValue="ar"><option value="ar">{t("العربية")}</option><option value="en">English</option><option value="fr">Français</option></select></label>
           </> : active === "contracts" ? <>
-            <label>رقم العقد<input name="contract_number" required /></label><label>عنوان العقد<input name="title_ar" required /></label>
-            <label>اسم المقاول<input name="contractor_name" /></label><label>تاريخ البداية<input name="start_date" type="date" /></label>
-            <label>تاريخ النهاية<input name="end_date" type="date" /></label><label>قيمة العقد<input name="contract_value" type="number" min="0" step="0.01" /></label>
-            <label>الحالة<select name="contract_status" defaultValue="active"><option value="active">نشط</option><option value="pending">قيد الإجراء</option><option value="expired">منتهي</option><option value="closed">مغلق</option></select></label>
+            <label>{t("رقم العقد")}<input name="contract_number" required /></label><label>{t("عنوان العقد")}<input name="title_ar" required /></label>
+            <label>{t("اسم المقاول")}<input name="contractor_name" /></label><label>{t("تاريخ البداية")}<input name="start_date" type="date" /></label>
+            <label>{t("تاريخ النهاية")}<input name="end_date" type="date" /></label><label>{t("قيمة العقد")}<input name="contract_value" type="number" min="0" step="0.01" /></label>
+            <label>{t("الحالة")}<select name="contract_status" defaultValue="active"><option value="active">{t("نشط")}</option><option value="pending">{t("قيد الإجراء")}</option><option value="expired">{t("منتهي")}</option><option value="closed">{t("مغلق")}</option></select></label>
           </> : active === "buildings" ? <>
-            <label>رمز المبنى<input name="building_code" required /></label><label>اسم المبنى<input name="name_ar" required /></label>
-            <label>المدينة<input name="city" /></label><label>عدد الطوابق<input name="number_of_floors" type="number" min="1" defaultValue="1" /></label>
-            <label>نوع المبنى<input name="building_type" /></label><label>المساحة الإجمالية<input name="total_area" type="number" min="0" step="0.01" /></label>
+            <label>{t("رمز المبنى")}<input name="building_code" required /></label><label>{t("اسم المبنى")}<input name="name_ar" required /></label>
+            <label>{t("المدينة")}<input name="city" /></label><label>{t("عدد الطوابق")}<input name="number_of_floors" type="number" min="1" defaultValue="1" /></label>
+            <label>{t("نوع المبنى")}<input name="building_type" /></label><label>{t("المساحة الإجمالية")}<input name="total_area" type="number" min="0" step="0.01" /></label>
           </> : active === "spaces" ? <>
-            <label>معرّف المبنى<input name="building_id" required /></label><label>رمز المساحة<input name="space_code" required /></label>
-            <label>اسم المساحة<input name="name_ar" required /></label><label>الطابق<input name="floor_number" type="number" /></label>
-            <label>المساحة<input name="area" type="number" min="0" step="0.01" /></label><label>نوع المساحة<input name="space_type" /></label>
+            <label>{t("معرّف المبنى")}<input name="building_id" required /></label><label>{t("رمز المساحة")}<input name="space_code" required /></label>
+            <label>{t("اسم المساحة")}<input name="name_ar" required /></label><label>{t("الطابق")}<input name="floor_number" type="number" /></label>
+            <label>{t("المساحة")}<input name="area" type="number" min="0" step="0.01" /></label><label>{t("نوع المساحة")}<input name="space_type" /></label>
           </> : active === "assets" ? <>
-            <label>رمز الأصل<input name="asset_code" required /></label><label>اسم الأصل<input name="name_ar" required /></label>
-            <label>معرّف المبنى<input name="building_id" /></label><label>معرّف المساحة<input name="space_id" /></label>
-            <label>التصنيف<input name="category" /></label><label>الشركة المصنعة<input name="manufacturer" /></label>
-            <label>الحالة<select name="asset_status" defaultValue="operational"><option value="operational">تشغيلي</option><option value="under_maintenance">قيد الصيانة</option><option value="out_of_service">خارج الخدمة</option></select></label>
-            <label>الأهمية<select name="criticality" defaultValue="medium"><option value="low">منخفضة</option><option value="medium">متوسطة</option><option value="high">عالية</option><option value="critical">حرجة</option></select></label>
+            <label>{t("رمز الأصل")}<input name="asset_code" required /></label><label>{t("اسم الأصل")}<input name="name_ar" required /></label>
+            <label>{t("معرّف المبنى")}<input name="building_id" /></label><label>{t("معرّف المساحة")}<input name="space_id" /></label>
+            <label>{t("التصنيف")}<input name="category" /></label><label>{t("الشركة المصنعة")}<input name="manufacturer" /></label>
+            <label>{t("الحالة")}<select name="asset_status" defaultValue="operational"><option value="operational">{t("تشغيلي")}</option><option value="under_maintenance">{t("قيد الصيانة")}</option><option value="out_of_service">{t("خارج الخدمة")}</option></select></label>
+            <label>{t("الأهمية")}<select name="criticality" defaultValue="medium"><option value="low">{t("منخفضة")}</option><option value="medium">{t("متوسطة")}</option><option value="high">{t("عالية")}</option><option value="critical">{t("حرجة")}</option></select></label>
           </> : active === "maintenance" ? <>
-            <label>معرّف المبنى<input name="building_id" required /></label><label>معرّف الأصل<input name="asset_id" /></label>
-            <label>رقم الطلب<input name="request_number" required /></label><label>عنوان الطلب<input name="title_ar" required /></label>
-            <label>الأولوية<select name="priority" defaultValue="normal"><option value="low">منخفضة</option><option value="normal">عادية</option><option value="high">عالية</option><option value="urgent">عاجلة</option></select></label>
-            <label>الوصف<input name="description" /></label>
+            <label>{t("معرّف المبنى")}<input name="building_id" required /></label><label>{t("معرّف الأصل")}<input name="asset_id" /></label>
+            <label>{t("رقم الطلب")}<input name="request_number" required /></label><label>{t("عنوان الطلب")}<input name="title_ar" required /></label>
+            <label>{t("الأولوية")}<select name="priority" defaultValue="normal"><option value="low">{t("منخفضة")}</option><option value="normal">{t("عادية")}</option><option value="high">{t("عالية")}</option><option value="urgent">{t("عاجلة")}</option></select></label>
+            <label>{t("الوصف")}<input name="description" /></label>
           </> : active === "work-orders" ? <>
-            <label>معرّف المبنى<input name="building_id" required /></label><label>رقم أمر العمل<input name="work_order_number" required /></label>
-            <label>العنوان<input name="title_ar" required /></label><label>نوع العمل<input name="work_type" required /></label>
-            <label>معرّف طلب الصيانة<input name="request_id" /></label><label>معرّف الأصل<input name="asset_id" /></label>
-            <label>معرّف الفني<input name="assigned_to" /></label><label>الأولوية<select name="priority" defaultValue="normal"><option value="normal">عادية</option><option value="high">عالية</option><option value="urgent">عاجلة</option></select></label>
+            <label>{t("معرّف المبنى")}<input name="building_id" required /></label><label>{t("رقم أمر العمل")}<input name="work_order_number" required /></label>
+            <label>{t("العنوان")}<input name="title_ar" required /></label><label>{t("نوع العمل")}<input name="work_type" required /></label>
+            <label>{t("معرّف طلب الصيانة")}<input name="request_id" /></label><label>{t("معرّف الأصل")}<input name="asset_id" /></label>
+            <label>{t("معرّف الفني")}<input name="assigned_to" /></label><label>{t("الأولوية")}<select name="priority" defaultValue="normal"><option value="normal">{t("عادية")}</option><option value="high">{t("عالية")}</option><option value="urgent">{t("عاجلة")}</option></select></label>
           </> : active === "inventory" ? <>
-            <label>رمز الصنف<input name="item_code" required /></label><label>اسم الصنف<input name="name_ar" required /></label>
-            <label>التصنيف<input name="category" /></label><label>الوحدة<input name="unit" defaultValue="piece" /></label>
-            <label>الكمية<input name="quantity" type="number" min="0" step="0.01" defaultValue="0" /></label><label>حد إعادة الطلب<input name="minimum_quantity" type="number" min="0" step="0.01" defaultValue="0" /></label>
-            <label>تكلفة الوحدة<input name="unit_cost" type="number" min="0" step="0.01" defaultValue="0" /></label>
+            <label>{t("رمز الصنف")}<input name="item_code" required /></label><label>{t("اسم الصنف")}<input name="name_ar" required /></label>
+            <label>{t("التصنيف")}<input name="category" /></label><label>{t("الوحدة")}<input name="unit" defaultValue="piece" /></label>
+            <label>{t("الكمية")}<input name="quantity" type="number" min="0" step="0.01" defaultValue="0" /></label><label>{t("حد إعادة الطلب")}<input name="minimum_quantity" type="number" min="0" step="0.01" defaultValue="0" /></label>
+            <label>{t("تكلفة الوحدة")}<input name="unit_cost" type="number" min="0" step="0.01" defaultValue="0" /></label>
           </> : <>
-            <label>معرّف أمر العمل<input name="work_order_id" required /></label><label>معرّف صنف المخزون<input name="inventory_item_id" required /></label>
-            <label>الكمية المستخدمة<input name="quantity_used" type="number" min="0.01" step="0.01" required /></label><label>تكلفة الوحدة<input name="unit_cost" type="number" min="0" step="0.01" defaultValue="0" /></label>
+            <label>{t("معرّف أمر العمل")}<input name="work_order_id" required /></label><label>{t("معرّف صنف المخزون")}<input name="inventory_item_id" required /></label>
+            <label>{t("الكمية المستخدمة")}<input name="quantity_used" type="number" min="0.01" step="0.01" required /></label><label>{t("تكلفة الوحدة")}<input name="unit_cost" type="number" min="0" step="0.01" defaultValue="0" /></label>
           </>}
-          {error && <p className="error">{error}</p>}<button disabled={busy}>{busy ? "جارٍ الحفظ..." : editingRow ? "حفظ التعديلات" : "حفظ"}</button>{editingRow && <button type="button" className="secondary-action" onClick={() => { setEditingRow(null); setShowCreate(false); }}>إلغاء</button>}
+          {error && <p className="error">{error}</p>}<button disabled={busy}>{busy ? t("جارٍ الحفظ...") : editingRow ? t("حفظ التعديلات") : t("حفظ")}</button>{editingRow && <button type="button" className="secondary-action" onClick={() => { setEditingRow(null); setShowCreate(false); }}>{t("إلغاء")}</button>}
         </form>}
-        {loading ? <div className="empty">جارٍ تحميل البيانات...</div> : rows.length === 0 ? <div className="empty">لا توجد سجلات لعرضها حالياً.</div> :
-          <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <th>إجراءات</th>}</tr></thead><tbody>
-            {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{row[c] === null || row[c] === undefined ? "—" : typeof row[c] === "boolean" ? (row[c] ? "نعم" : "لا") : String(row[c])}</td>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || (canViewAttachmentsActive && (profile.role !== "technician" || (active === "work-orders" && String(row.assigned_to) === profile.id)))) && <td className="row-actions">
-              {active === "users" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleUser(row)}>{row.is_active ? "تعطيل" : "تفعيل"}</button></> :
-                active === "contracts" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? "إعادة فتح" : "إغلاق العقد"}</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></> :
-                (canEditActive || canDeleteActive) ? <>{canEditActive && <button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button>}{canDeleteActive && <button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button>}</> : null}
-              {canViewAttachmentsActive && (profile.role !== "technician" || (active === "work-orders" && String(row.assigned_to) === profile.id)) && <button className="secondary-action" onClick={() => openAttachments(row)}>المرفقات</button>}
+        {loading ? <div className="empty">{t("جارٍ تحميل البيانات...")}</div> : rows.length === 0 ? <div className="empty">{t("لا توجد سجلات لعرضها حالياً.")}</div> :
+          <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <th>{t("إجراءات")}</th>}</tr></thead><tbody>
+            {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{(() => { const localizedField = c === "name_ar" ? (language === "en" ? "name_en" : language === "fr" ? "name_fr" : "name_ar") : c === "title_ar" ? (language === "en" ? "title_en" : language === "fr" ? "title_fr" : "title_ar") : c; const value = row[localizedField] ?? row[c]; return value === null || value === undefined ? "—" : typeof value === "boolean" ? (value ? t("نعم") : t("لا")) : String(value); })()}</td>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || (canViewAttachmentsActive && (profile.role !== "technician" || (active === "work-orders" && String(row.assigned_to) === profile.id)))) && <td className="row-actions">
+              {active === "users" ? <><button className="secondary-action" onClick={() => startEdit(row)}>{t("تعديل")}</button><button className="secondary-action" onClick={() => toggleUser(row)}>{row.is_active ? t("تعطيل") : t("تفعيل")}</button></> :
+                active === "contracts" ? <><button className="secondary-action" onClick={() => startEdit(row)}>{t("تعديل")}</button><button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? t("إعادة فتح") : t("إغلاق العقد")}</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>{t("حذف")}</button></> :
+                (canEditActive || canDeleteActive) ? <>{canEditActive && <button className="secondary-action" onClick={() => startEdit(row)}>{t("تعديل")}</button>}{canDeleteActive && <button className="delete-row" onClick={() => deleteRow(String(row.id))}>{t("حذف")}</button>}</> : null}
+              {canViewAttachmentsActive && (profile.role !== "technician" || (active === "work-orders" && String(row.assigned_to) === profile.id)) && <button className="secondary-action" onClick={() => openAttachments(row)}>{t("المرفقات")}</button>}
             </td>}</tr>)}
           </tbody></table></div>}
         {attachmentTarget && <section className="attachment-panel">
-          <div className="attachment-heading"><div><strong>مرفقات: {attachmentTarget.label}</strong><small>الملفات خاصة ومحفوظة داخل مساحة تخزين غير عامة.</small></div><button className="secondary-action" onClick={() => { setAttachmentTarget(null); setAttachmentItems([]); }}>إغلاق</button></div>
-          {canUploadAttachments && <label className="attachment-upload">رفع ملف (PDF أو PNG أو JPG أو WEBP، حتى 10 MB)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" disabled={attachmentBusy} onChange={uploadSelectedAttachment} /></label>}
-          {attachmentBusy && <p className="muted">جارٍ تنفيذ العملية...</p>}
-          {attachmentItems.length === 0 ? <p className="muted">لا توجد مرفقات لهذا السجل.</p> : attachmentItems.map(item => <article className="attachment-item" key={item.id}><div><strong>{item.original_filename}</strong><small>{Math.ceil(item.file_size / 1024)} KB · {new Date(item.created_at).toLocaleString("ar")}</small></div><div className="row-actions"><button className="secondary-action" onClick={() => saveAttachment(item)}>تنزيل</button>{canDeleteAttachment(item) && <button className="delete-row" disabled={attachmentBusy} onClick={() => removeAttachment(item)}>حذف</button>}</div></article>)}
+          <div className="attachment-heading"><div><strong>مرفقات: {attachmentTarget.label}</strong><small>{t("الملفات خاصة ومحفوظة داخل مساحة تخزين غير عامة.")}</small></div><button className="secondary-action" onClick={() => { setAttachmentTarget(null); setAttachmentItems([]); }}>{t("إغلاق")}</button></div>
+          {canUploadAttachments && <label className="attachment-upload">{t("رفع ملف (PDF أو PNG أو JPG أو WEBP، حتى 10 MB)")}<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" disabled={attachmentBusy} onChange={uploadSelectedAttachment} /></label>}
+          {attachmentBusy && <p className="muted">{t("جارٍ تنفيذ العملية...")}</p>}
+          {attachmentItems.length === 0 ? <p className="muted">{t("لا توجد مرفقات لهذا السجل.")}</p> : attachmentItems.map(item => <article className="attachment-item" key={item.id}><div><strong>{item.original_filename}</strong><small>{Math.ceil(item.file_size / 1024)} KB · {new Date(item.created_at).toLocaleString("ar")}</small></div><div className="row-actions"><button className="secondary-action" onClick={() => saveAttachment(item)}>{t("تنزيل")}</button>{canDeleteAttachment(item) && <button className="delete-row" disabled={attachmentBusy} onClick={() => removeAttachment(item)}>{t("حذف")}</button>}</div></article>)}
         </section>}
       </>}
     </section>
