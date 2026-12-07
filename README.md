@@ -32,7 +32,7 @@ Sign in with the organization code, administrator email and password. Public reg
 - User listing, creation, role assignment and account activation/deactivation
 - Arabic dashboard navigation and data tables
 
-The frontend currently provides create and list workflows for operational records. Full edit/delete workflows for every operational module, reporting, notifications and deeper business-specific workflows remain planned work and must be completed before describing the product as fully production-ready.
+The frontend provides create/list workflows for the main operational records and permission-aware delete actions. The API also provides validated full-record replacement (PUT) and deletion (DELETE) for tenant-scoped operational resources. Inline edit forms for every module, reporting, notifications, integrations, and deeper business-specific workflows remain planned work and must be completed before describing the product as fully production-ready.
 
 ## CI and tests
 GitHub Actions runs Alembic migrations and backend tests against PostgreSQL 16, then builds and tests the React frontend. For local backend tests, use a disposable PostgreSQL database and set `DATABASE_URL` and `JWT_SECRET_KEY` before running:
