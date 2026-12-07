@@ -38,6 +38,8 @@ def _validate_tenant_and_role_writes(session, flush_context, instances):
     technician_models = {"MaintenanceRequest", "WorkOrder", "WorkOrderMaterial"}
     for obj in list(session.new) + list(session.dirty) + list(session.deleted):
         model_name = type(obj).__name__
+        if model_name == "AuditLog":
+            continue
         if model_name == "Organization":
             if obj in session.new or (obj.id is not None and obj.id != org_id):
                 raise AuthorizationError("Organization provisioning is restricted to the onboarding process")
@@ -51,6 +53,8 @@ def _validate_tenant_and_role_writes(session, flush_context, instances):
             if owned is None: raise AuthorizationError("Building space must belong to the active organization")
         elif hasattr(obj, "organization_id") and obj.organization_id != org_id:
             raise AuthorizationError("Cross-organization writes are not allowed")
+    from app.audit import append_audit_entries
+    append_audit_entries(session)
 
 def get_db():
     db = SessionLocal()
