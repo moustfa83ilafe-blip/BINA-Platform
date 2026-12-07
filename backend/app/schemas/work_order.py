@@ -44,6 +44,8 @@ class WorkOrderCreate(BaseModel):
 
     scheduled_start: Optional[datetime] = None
     scheduled_end: Optional[datetime] = None
+    actual_start: Optional[datetime] = None
+    actual_end: Optional[datetime] = None
 
     labor_cost: Decimal = Field(
         default=Decimal("0"),

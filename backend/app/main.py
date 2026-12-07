@@ -1,114 +1,40 @@
-
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from app.config import settings
+from app.database import AuthorizationError
+from app.dependencies import get_current_user
+from app.routers import assets, audit_logs, auth, buildings, contracts, dashboard, health, inventory, maintenance, organizations, records, spaces, users, work_order_materials, work_orders, notifications, attachments, reports
 
-from app.routers import (
-    organizations,
-    buildings,
-    spaces,
-    assets,
-    maintenance,
-    work_orders,
-    inventory,
-    work_order_materials,
-)
-
-
+production_mode = settings.environment.lower() == "production"
 app = FastAPI(
-    title="BINA Platform API",
-    description="Integrated Facility Management Platform",
-    version="1.0.0",
+    title=settings.app_name,
+    description="Integrated Facility Management Platform API",
+    version=settings.app_version,
+    docs_url=None if production_mode else "/docs",
+    redoc_url=None if production_mode else "/redoc",
+    openapi_url=None if production_mode else "/openapi.json",
 )
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
 
+@app.exception_handler(AuthorizationError)
+async def authorization_error_handler(request: Request, exc: AuthorizationError):
+    return JSONResponse(status_code=403, content={"detail": str(exc)})
 
-# CORS configuration
-# Development configuration only.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
-# API Routers
 API_PREFIX = "/api/v1"
+app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(health.router, prefix=API_PREFIX)
+protected = [Depends(get_current_user)]
+for router in (organizations.router, buildings.router, spaces.router, assets.router, maintenance.router, work_orders.router, inventory.router, work_order_materials.router, users.router, contracts.router, records.router, audit_logs.router, dashboard.router, notifications.router, attachments.router, reports.router):
+    app.include_router(router, prefix=API_PREFIX, dependencies=protected)
 
-app.include_router(
-    organizations.router,
-    prefix=API_PREFIX,
-)
-
-app.include_router(
-    buildings.router,
-    prefix=API_PREFIX,
-)
-
-app.include_router(
-    spaces.router,
-    prefix=API_PREFIX,
-)
-
-app.include_router(
-    assets.router,
-    prefix=API_PREFIX,
-)
-
-app.include_router(
-    maintenance.router,
-    prefix=API_PREFIX,
-)
-
-app.include_router(
-    work_orders.router,
-    prefix=API_PREFIX,
-)
-
-app.include_router(
-    inventory.router,
-    prefix=API_PREFIX,
-)
-
-app.include_router(
-    work_order_materials.router,
-    prefix=API_PREFIX,
-)
-
-
-# Home endpoint
 @app.get("/")
-def home():
-    return {
-        "platform": "BINA",
-        "message": "Welcome to BINA Platform",
-        "version": "1.0.0",
-    }
+def home(): return {"platform": "BINA", "message": "Welcome to BINA Platform", "version": settings.app_version}
 
-
-# Application health endpoint
 @app.get("/api/v1/health")
-def health():
-    return {
-        "status": "healthy",
-        "platform": "BINA",
-    }
+def health(): return {"status": "ok", "platform": "BINA", "version": settings.app_version}
 
-
-# API information
 @app.get("/api/v1")
 def api_info():
-    return {
-        "name": "BINA API",
-        "version": "1.0.0",
-        "modules": [
-            "Organizations",
-            "Buildings",
-            "Spaces",
-            "Assets",
-            "Maintenance",
-            "Work Orders",
-            "Inventory",
-            "Work Order Materials",
-        ],
-    }
+    return {"name": "BINA API", "version": settings.app_version, "modules": ["Authentication", "Organizations", "User Management", "Buildings", "Spaces", "Assets", "Maintenance", "Work Orders", "Inventory", "Work Order Materials", "Contracts", "Audit Logs", "Dashboard", "Notifications", "Attachments", "Reports and CSV Export"]}

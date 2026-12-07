@@ -6,7 +6,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.database import get_db
-from app.models import WorkOrder
+from app.dependencies import require_roles
+from app.models import User, WorkOrder
+from app.notification_service import notify_users
 from app.schemas.work_order import (
     WorkOrderCreate,
     WorkOrderResponse
@@ -25,11 +27,21 @@ router = APIRouter(
 )
 def create_work_order(
     data: WorkOrderCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "manager", "engineer")),
 ):
-    work_order = WorkOrder(**data.model_dump())
+    values = data.model_dump()
+    values["organization_id"] = user.organization_id
+    work_order = WorkOrder(**values)
 
     db.add(work_order)
+    if work_order.assigned_to is not None:
+        notify_users(
+            db, work_order.organization_id, [work_order.assigned_to],
+            title_ar="أمر عمل جديد مسند إليك",
+            message=f"تم إسناد أمر العمل رقم {work_order.work_order_number}: {work_order.title_ar}",
+            notification_type="work_order_assigned",
+        )
 
     try:
         db.commit()
