@@ -827,7 +827,142 @@ const translations: Record<string, { en: string; fr: string }> = {
   }
 };
 
+const codeTranslations: Record<string, { ar: string; en: string; fr: string }> = {
+  "active": {
+    "ar": "نشط",
+    "en": "Active",
+    "fr": "Actif"
+  },
+  "pending": {
+    "ar": "قيد الانتظار",
+    "en": "Pending",
+    "fr": "En attente"
+  },
+  "expired": {
+    "ar": "منتهي",
+    "en": "Expired",
+    "fr": "Expiré"
+  },
+  "closed": {
+    "ar": "مغلق",
+    "en": "Closed",
+    "fr": "Clôturé"
+  },
+  "operational": {
+    "ar": "تشغيلي",
+    "en": "Operational",
+    "fr": "Opérationnel"
+  },
+  "under_maintenance": {
+    "ar": "قيد الصيانة",
+    "en": "Under Maintenance",
+    "fr": "En maintenance"
+  },
+  "out_of_service": {
+    "ar": "خارج الخدمة",
+    "en": "Out of Service",
+    "fr": "Hors service"
+  },
+  "low": {
+    "ar": "منخفض",
+    "en": "Low",
+    "fr": "Faible"
+  },
+  "medium": {
+    "ar": "متوسط",
+    "en": "Medium",
+    "fr": "Moyen"
+  },
+  "high": {
+    "ar": "مرتفع",
+    "en": "High",
+    "fr": "Élevé"
+  },
+  "critical": {
+    "ar": "حرج",
+    "en": "Critical",
+    "fr": "Critique"
+  },
+  "normal": {
+    "ar": "عادي",
+    "en": "Normal",
+    "fr": "Normal"
+  },
+  "urgent": {
+    "ar": "عاجل",
+    "en": "Urgent",
+    "fr": "Urgent"
+  },
+  "open": {
+    "ar": "مفتوح",
+    "en": "Open",
+    "fr": "Ouvert"
+  },
+  "in_progress": {
+    "ar": "قيد التنفيذ",
+    "en": "In Progress",
+    "fr": "En cours"
+  },
+  "completed": {
+    "ar": "مكتمل",
+    "en": "Completed",
+    "fr": "Terminé"
+  },
+  "cancelled": {
+    "ar": "ملغي",
+    "en": "Cancelled",
+    "fr": "Annulé"
+  },
+  "preventive": {
+    "ar": "وقائي",
+    "en": "Preventive",
+    "fr": "Préventif"
+  },
+  "corrective": {
+    "ar": "تصحيحي",
+    "en": "Corrective",
+    "fr": "Correctif"
+  },
+  "piece": {
+    "ar": "قطعة",
+    "en": "Piece",
+    "fr": "Pièce"
+  },
+  "admin": {
+    "ar": "مدير نظام",
+    "en": "System Administrator",
+    "fr": "Administrateur système"
+  },
+  "manager": {
+    "ar": "مدير",
+    "en": "Manager",
+    "fr": "Gestionnaire"
+  },
+  "engineer": {
+    "ar": "مهندس",
+    "en": "Engineer",
+    "fr": "Ingénieur"
+  },
+  "technician": {
+    "ar": "فني",
+    "en": "Technician",
+    "fr": "Technicien"
+  },
+  "staff": {
+    "ar": "موظف",
+    "en": "Staff",
+    "fr": "Employé"
+  },
+  "viewer": {
+    "ar": "مشاهد",
+    "en": "Viewer",
+    "fr": "Lecteur"
+  }
+};
+
 export function t(value: string, language: Language): string {
+  const code = codeTranslations[value];
+  if (code) return code[language];
   if (language === "ar") return value;
   const entry = translations[value];
   return entry?.[language] ?? value;
