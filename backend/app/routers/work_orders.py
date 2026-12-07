@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.database import get_db
-from app.models import WorkOrder
+from app.dependencies import get_current_user
+from app.models import User, WorkOrder
 from app.notification_service import notify_users
 from app.schemas.work_order import (
     WorkOrderCreate,
@@ -26,9 +27,14 @@ router = APIRouter(
 )
 def create_work_order(
     data: WorkOrderCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    work_order = WorkOrder(**data.model_dump())
+    values = data.model_dump()
+    values["organization_id"] = user.organization_id
+    if user.role == "technician":
+        values["assigned_to"] = user.id
+    work_order = WorkOrder(**values)
 
     db.add(work_order)
     if work_order.assigned_to is not None:
