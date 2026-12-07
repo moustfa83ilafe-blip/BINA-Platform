@@ -6,7 +6,15 @@ from app.database import AuthorizationError
 from app.dependencies import get_current_user
 from app.routers import assets, audit_logs, auth, buildings, contracts, dashboard, health, inventory, maintenance, organizations, records, spaces, users, work_order_materials, work_orders, notifications, attachments, reports
 
-app = FastAPI(title=settings.app_name, description="Integrated Facility Management Platform API", version=settings.app_version)
+production_mode = settings.environment.lower() == "production"
+app = FastAPI(
+    title=settings.app_name,
+    description="Integrated Facility Management Platform API",
+    version=settings.app_version,
+    docs_url=None if production_mode else "/docs",
+    redoc_url=None if production_mode else "/redoc",
+    openapi_url=None if production_mode else "/openapi.json",
+)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
 
