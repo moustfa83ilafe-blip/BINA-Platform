@@ -321,9 +321,18 @@ export default function App() {
 
   const canManage = profile?.role === "admin" || profile?.role === "manager";
   const canManageUsers = profile?.role === "admin" || profile?.role === "manager";
-  const canUploadAttachments = ["admin", "manager", "engineer", "technician"].includes(profile?.role ?? "");
+  const canManageAttachments = ["admin", "manager", "engineer"].includes(profile?.role ?? "");
+  const attachmentTargetRow = attachmentTarget ? rows.find(row => String(row.id) === attachmentTarget.id) : undefined;
+  const technicianCanManageTargetAttachments = profile?.role === "technician"
+    && attachmentTarget?.type === "work_order"
+    && attachmentTargetRow?.assigned_to === profile?.id;
+  const canUploadAttachments = canManageAttachments || technicianCanManageTargetAttachments;
+  const canDeleteAttachment = (item: AttachmentItem) => canManageAttachments
+    || (technicianCanManageTargetAttachments && item.uploaded_by === profile?.id);
   const canViewAttachmentsActive = ["buildings", "assets", "maintenance", "work-orders"].includes(active);
-  const canCreateActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active)) || (profile?.role === "technician" && ["maintenance", "work-orders", "work-order-materials"].includes(active));
+  const canCreateActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active)) || (profile?.role === "technician" && ["maintenance", "work-order-materials"].includes(active));
+  const canEditActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active)) || (profile?.role === "technician" && ["maintenance", "work-orders", "work-order-materials"].includes(active));
+  const canDeleteActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active));
   const visibleModules = useMemo(() => modules.filter(m => !["users", "audit-logs"].includes(m.key) || canManageUsers), [canManageUsers]);
 
   if (!token || !profile) return (
@@ -441,11 +450,11 @@ export default function App() {
           {error && <p className="error">{error}</p>}<button disabled={busy}>{busy ? "جارٍ الحفظ..." : editingRow ? "حفظ التعديلات" : "حفظ"}</button>{editingRow && <button type="button" className="secondary-action" onClick={() => { setEditingRow(null); setShowCreate(false); }}>إلغاء</button>}
         </form>}
         {loading ? <div className="empty">جارٍ تحميل البيانات...</div> : rows.length === 0 ? <div className="empty">لا توجد سجلات لعرضها حالياً.</div> :
-          <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <th>إجراءات</th>}</tr></thead><tbody>
+          <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <th>إجراءات</th>}</tr></thead><tbody>
             {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{row[c] === null || row[c] === undefined ? "—" : typeof row[c] === "boolean" ? (row[c] ? "نعم" : "لا") : String(row[c])}</td>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <td className="row-actions">
               {active === "users" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleUser(row)}>{row.is_active ? "تعطيل" : "تفعيل"}</button></> :
                 active === "contracts" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? "إعادة فتح" : "إغلاق العقد"}</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></> :
-                canCreateActive ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></> : null}
+                (canEditActive || canDeleteActive) ? <>{canEditActive && <button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button>}{canDeleteActive && <button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button>}</> : null}
               {canViewAttachmentsActive && <button className="secondary-action" onClick={() => openAttachments(row)}>المرفقات</button>}
             </td>}</tr>)}
           </tbody></table></div>}
@@ -453,7 +462,7 @@ export default function App() {
           <div className="attachment-heading"><div><strong>مرفقات: {attachmentTarget.label}</strong><small>الملفات خاصة ومحفوظة داخل مساحة تخزين غير عامة.</small></div><button className="secondary-action" onClick={() => { setAttachmentTarget(null); setAttachmentItems([]); }}>إغلاق</button></div>
           {canUploadAttachments && <label className="attachment-upload">رفع ملف (PDF أو PNG أو JPG أو WEBP، حتى 10 MB)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" disabled={attachmentBusy} onChange={uploadSelectedAttachment} /></label>}
           {attachmentBusy && <p className="muted">جارٍ تنفيذ العملية...</p>}
-          {attachmentItems.length === 0 ? <p className="muted">لا توجد مرفقات لهذا السجل.</p> : attachmentItems.map(item => <article className="attachment-item" key={item.id}><div><strong>{item.original_filename}</strong><small>{Math.ceil(item.file_size / 1024)} KB · {new Date(item.created_at).toLocaleString("ar")}</small></div><div className="row-actions"><button className="secondary-action" onClick={() => saveAttachment(item)}>تنزيل</button>{canUploadAttachments && <button className="delete-row" disabled={attachmentBusy} onClick={() => removeAttachment(item)}>حذف</button>}</div></article>)}
+          {attachmentItems.length === 0 ? <p className="muted">لا توجد مرفقات لهذا السجل.</p> : attachmentItems.map(item => <article className="attachment-item" key={item.id}><div><strong>{item.original_filename}</strong><small>{Math.ceil(item.file_size / 1024)} KB · {new Date(item.created_at).toLocaleString("ar")}</small></div><div className="row-actions"><button className="secondary-action" onClick={() => saveAttachment(item)}>تنزيل</button>{canDeleteAttachment(item) && <button className="delete-row" disabled={attachmentBusy} onClick={() => removeAttachment(item)}>حذف</button>}</div></article>)}
         </section>}
       </>}
     </section>
