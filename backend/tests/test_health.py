@@ -186,3 +186,11 @@ def test_updated_at_trigger_refreshes_building_timestamp():
         db.query(Building).filter(Building.id == building.id).delete(synchronize_session=False)
         db.query(Organization).filter(Organization.id == organization.id).delete(synchronize_session=False)
         db.commit()
+
+
+def test_render_postgres_urls_use_psycopg3_driver():
+    from app.database import normalize_database_url
+
+    assert normalize_database_url("postgres://demo:secret@host:5432/bina") == "postgresql+psycopg://demo:secret@host:5432/bina"
+    assert normalize_database_url("postgresql://demo:secret@host:5432/bina") == "postgresql+psycopg://demo:secret@host:5432/bina"
+    assert normalize_database_url("sqlite:///demo.db") == "sqlite:///demo.db"
