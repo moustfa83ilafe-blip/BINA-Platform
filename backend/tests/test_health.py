@@ -1,7 +1,8 @@
 from fastapi.testclient import TestClient
 from app.main import app
 from sqlalchemy import inspect
-from app.database import engine, SessionLocal
+from app.database import engine, SessionLocal, AuthorizationError
+import pytest
 from app.models import AuditLog, Building, Organization, User
 from app.security import hash_password
 import uuid
@@ -75,4 +76,30 @@ def test_tenant_mutations_create_audit_entries():
         db.query(Building).filter(Building.id == building.id).delete(synchronize_session=False)
         db.query(User).filter(User.id == admin.id).delete(synchronize_session=False)
         db.query(Organization).filter(Organization.id == organization.id).delete(synchronize_session=False)
+        db.commit()
+
+def test_tenant_scope_hides_other_organizations_and_blocks_cross_tenant_writes():
+    suffix = uuid.uuid4().hex[:10]
+    with SessionLocal() as db:
+        first = Organization(code=f"A-{suffix}", name_ar="المؤسسة الأولى", organization_type="test")
+        second = Organization(code=f"B-{suffix}", name_ar="المؤسسة الثانية", organization_type="test")
+        db.add_all([first, second])
+        db.commit()
+        own = Building(organization_id=first.id, building_code=f"OWN-{suffix}", name_ar="مبنى المؤسسة الأولى", number_of_floors=1)
+        foreign = Building(organization_id=second.id, building_code=f"OTHER-{suffix}", name_ar="مبنى المؤسسة الثانية", number_of_floors=1)
+        db.add_all([own, foreign])
+        db.commit()
+
+        db.info.update(organization_id=first.id, user_role="engineer")
+        visible = db.query(Building).all()
+        assert [item.id for item in visible] == [own.id]
+
+        db.add(Building(organization_id=second.id, building_code=f"BAD-{suffix}", name_ar="كتابة غير مسموحة", number_of_floors=1))
+        with pytest.raises(AuthorizationError):
+            db.commit()
+        db.rollback()
+        db.info.clear()
+
+        db.query(Building).filter(Building.organization_id.in_([first.id, second.id])).delete(synchronize_session=False)
+        db.query(Organization).filter(Organization.id.in_([first.id, second.id])).delete(synchronize_session=False)
         db.commit()
