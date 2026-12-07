@@ -139,3 +139,48 @@ export function markNotificationRead(token: string, id: string) {
 export function markAllNotificationsRead(token: string) {
   return request<{ updated: number }>("/notifications/read-all", token, { method: "POST" });
 }
+
+
+export type AttachmentItem = {
+  id: string;
+  entity_type: string;
+  entity_id: string;
+  original_filename: string;
+  content_type: string;
+  file_size: number;
+  created_at: string;
+};
+
+export function getAttachments(token: string, entityType: string, entityId: string) {
+  const query = `?entity_type=${encodeURIComponent(entityType)}&entity_id=${encodeURIComponent(entityId)}`;
+  return request<AttachmentItem[]>(`/attachments/${query}`, token);
+}
+
+export async function uploadAttachment(token: string, entityType: string, entityId: string, file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  const query = `?entity_type=${encodeURIComponent(entityType)}&entity_id=${encodeURIComponent(entityId)}`;
+  const response = await fetch(`${API_URL}/attachments/${query}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  if (!response.ok) {
+    let message = "تعذر رفع الملف";
+    try { const body = await response.json(); message = body.detail ?? message; } catch { /* fallback */ }
+    throw new Error(message);
+  }
+  return response.json() as Promise<AttachmentItem>;
+}
+
+export async function downloadAttachment(token: string, id: string) {
+  const response = await fetch(`${API_URL}/attachments/${encodeURIComponent(id)}/download`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error("تعذر تنزيل المرفق");
+  return response.blob();
+}
+
+export function deleteAttachment(token: string, id: string) {
+  return request<void>(`/attachments/${encodeURIComponent(id)}`, token, { method: "DELETE" });
+}
