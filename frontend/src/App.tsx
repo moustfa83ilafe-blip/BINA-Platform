@@ -366,7 +366,7 @@ export default function App() {
         <label>{t("رمز المؤسسة")}<input required value={organizationCode} onChange={e => setOrganizationCode(e.target.value)} autoComplete="organization" /></label>
         <label>{t("البريد الإلكتروني")}<input type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" /></label>
         <label>{t("كلمة المرور")}<input type="password" required value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" /></label>
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && <p className="error" role="alert">{t(error)}</p>}
         <button disabled={busy}>{busy ? t("جارٍ تسجيل الدخول...") : t("تسجيل الدخول")}</button>
       </form><small>{t("يتم إنشاء المؤسسة والمدير الأول عبر إجراء التهيئة الأولية الآمن.")}</small>
     </section></main>
@@ -387,7 +387,7 @@ export default function App() {
     <section className="workspace">
       <header><div><p className="eyebrow">{t("مساحة العمل")}</p><h1>{active === "dashboard" ? t("لوحة التحكم") : activeLabel}</h1></div><div className="header-actions"><button type="button" className="secondary-action language-switch" onClick={cycleLanguage}>{language === "ar" ? "English" : language === "en" ? "Français" : "العربية"}</button><button className="notification-toggle" onClick={openNotifications} aria-expanded={showNotifications}>{t("الإشعارات")} <span>{unreadCount}</span></button><div className="user-chip">{(language === "ar" ? profile.full_name_ar : profile.full_name_en || profile.full_name_ar)} · {t(({ admin: "مدير نظام", manager: "مدير", engineer: "مهندس", technician: "فني", staff: "موظف", viewer: "مشاهد" } as Record<string, string>)[profile.role] ?? profile.role)}</div></div></header>
       {showNotifications && <section className="notification-panel" aria-label={t("الإشعارات")}><div className="notification-heading"><strong>{t("صندوق الإشعارات")}</strong><button className="secondary-action" onClick={readAllNotifications} disabled={unreadCount === 0}>{t("تحديد الكل كمقروء")}</button></div>{notifications.length === 0 ? <p className="muted">{t("لا توجد إشعارات حالياً.")}</p> : notifications.map(item => <article className={item.is_read ? "notification-item read" : "notification-item unread"} key={item.id}><div><strong>{item.title_ar || item.title_en || item.title_fr || t("إشعار")}</strong><p>{item.message || t("لا توجد تفاصيل إضافية.")}</p><small>{new Date(item.created_at).toLocaleString(language === "ar" ? "ar" : language === "fr" ? "fr-FR" : "en-US")}</small></div>{!item.is_read && <button className="secondary-action" onClick={() => readNotification(item.id)}>{t("مقروء")}</button>}</article>)}</section>}
-      {error && <div className="alert error" role="alert">{error}</div>}
+      {error && <div className="alert error" role="alert">{t(error)}</div>}
       {notice && <div className="alert success" role="status">{notice}</div>}
       {active === "dashboard" ? <>
         <div className="welcome"><h2>{t("مرحباً،")} {(language === "ar" ? profile.full_name_ar : profile.full_name_en || profile.full_name_ar)}</h2><p>{t("ملخص تشغيلي مباشر لبيانات مؤسستك.")}</p></div>
@@ -403,7 +403,7 @@ export default function App() {
             [t("أصناف منخفضة المخزون"), summary.low_stock_items, "▣"],
             [t("عقود تنتهي خلال 30 يوماً"), summary.contracts_expiring, "▧"],
           ].map(([label, value, icon]) => <article className="summary-card" key={String(label)}>
-            <span>{icon}</span><small>{label}</small><strong>{Number(value).toLocaleString("ar")}</strong>
+            <span>{icon}</span><small>{label}</small><strong>{Number(value).toLocaleString(language === "ar" ? "ar" : language === "fr" ? "fr-FR" : "en-US")}</strong>
           </article>)}
         </div>}
         <div className="module-grid">{visibleModules.map(m => <button key={m.key} className="module-card" onClick={() => loadModule(m.key)}><span>{m.icon}</span><strong>{t(m.label)}</strong><small>{t("فتح الوحدة ←")}</small></button>)}</div>
@@ -470,7 +470,7 @@ export default function App() {
             <label>{t("معرّف أمر العمل")}<input name="work_order_id" required /></label><label>{t("معرّف صنف المخزون")}<input name="inventory_item_id" required /></label>
             <label>{t("الكمية المستخدمة")}<input name="quantity_used" type="number" min="0.01" step="0.01" required /></label><label>{t("تكلفة الوحدة")}<input name="unit_cost" type="number" min="0" step="0.01" defaultValue="0" /></label>
           </>}
-          {error && <p className="error">{error}</p>}<button disabled={busy}>{busy ? t("جارٍ الحفظ...") : editingRow ? t("حفظ التعديلات") : t("حفظ")}</button>{editingRow && <button type="button" className="secondary-action" onClick={() => { setEditingRow(null); setShowCreate(false); }}>{t("إلغاء")}</button>}
+          {error && <p className="error">{t(error)}</p>}<button disabled={busy}>{busy ? t("جارٍ الحفظ...") : editingRow ? t("حفظ التعديلات") : t("حفظ")}</button>{editingRow && <button type="button" className="secondary-action" onClick={() => { setEditingRow(null); setShowCreate(false); }}>{t("إلغاء")}</button>}
         </form>}
         {loading ? <div className="empty">{t("جارٍ تحميل البيانات...")}</div> : rows.length === 0 ? <div className="empty">{t("لا توجد سجلات لعرضها حالياً.")}</div> :
           <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{t(labels[c] ?? c)}</th>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <th>{t("إجراءات")}</th>}</tr></thead><tbody>
@@ -482,10 +482,10 @@ export default function App() {
             </td>}</tr>)}
           </tbody></table></div>}
         {attachmentTarget && <section className="attachment-panel">
-          <div className="attachment-heading"><div><strong>مرفقات: {attachmentTarget.label}</strong><small>{t("الملفات خاصة ومحفوظة داخل مساحة تخزين غير عامة.")}</small></div><button className="secondary-action" onClick={() => { setAttachmentTarget(null); setAttachmentItems([]); }}>{t("إغلاق")}</button></div>
+          <div className="attachment-heading"><div><strong>{t("مرفقات:")} {attachmentTarget.label}</strong><small>{t("الملفات خاصة ومحفوظة داخل مساحة تخزين غير عامة.")}</small></div><button className="secondary-action" onClick={() => { setAttachmentTarget(null); setAttachmentItems([]); }}>{t("إغلاق")}</button></div>
           {canUploadAttachments && <label className="attachment-upload">{t("رفع ملف (PDF أو PNG أو JPG أو WEBP، حتى 10 MB)")}<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" disabled={attachmentBusy} onChange={uploadSelectedAttachment} /></label>}
           {attachmentBusy && <p className="muted">{t("جارٍ تنفيذ العملية...")}</p>}
-          {attachmentItems.length === 0 ? <p className="muted">{t("لا توجد مرفقات لهذا السجل.")}</p> : attachmentItems.map(item => <article className="attachment-item" key={item.id}><div><strong>{item.original_filename}</strong><small>{Math.ceil(item.file_size / 1024)} KB · {new Date(item.created_at).toLocaleString("ar")}</small></div><div className="row-actions"><button className="secondary-action" onClick={() => saveAttachment(item)}>{t("تنزيل")}</button>{canDeleteAttachment(item) && <button className="delete-row" disabled={attachmentBusy} onClick={() => removeAttachment(item)}>{t("حذف")}</button>}</div></article>)}
+          {attachmentItems.length === 0 ? <p className="muted">{t("لا توجد مرفقات لهذا السجل.")}</p> : attachmentItems.map(item => <article className="attachment-item" key={item.id}><div><strong>{item.original_filename}</strong><small>{Math.ceil(item.file_size / 1024)} KB · {new Date(item.created_at).toLocaleString(language === "ar" ? "ar" : language === "fr" ? "fr-FR" : "en-US")}</small></div><div className="row-actions"><button className="secondary-action" onClick={() => saveAttachment(item)}>{t("تنزيل")}</button>{canDeleteAttachment(item) && <button className="delete-row" disabled={attachmentBusy} onClick={() => removeAttachment(item)}>{t("حذف")}</button>}</div></article>)}
         </section>}
       </>}
     </section>
