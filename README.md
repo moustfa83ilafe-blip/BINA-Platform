@@ -8,7 +8,8 @@ Integrated Facility Management Platform for organizations, buildings, spaces, as
 - [Arabic demo guide and committee Q&A](docs/committee-demo-ar.md) · [English](docs/committee-demo-en.md) · [Français](docs/committee-demo-fr.md)
 - Readiness checklist: [العربية](docs/committee-readiness-checklist-ar.md) · [English](docs/committee-readiness-checklist-en.md) · [Français](docs/committee-readiness-checklist-fr.md)
 
-These documents distinguish implemented features from planned integrations and production deployment prerequisites. Use fictional test data during demonstrations.\n- Trilingual video storyboard and narration: [العربية](docs/demo-video-script-ar.md) · [English](docs/demo-video-script-en.md) · [Français](docs/demo-video-script-fr.md)
+These documents distinguish implemented features from planned integrations and production deployment prerequisites. Use fictional test data during demonstrations.
+- Trilingual video storyboard and narration: [العربية](docs/demo-video-script-ar.md) · [English](docs/demo-video-script-en.md) · [Français](docs/demo-video-script-fr.md)
 
 ## Current stack
 - API: Python 3.12, FastAPI, SQLAlchemy 2, Alembic
