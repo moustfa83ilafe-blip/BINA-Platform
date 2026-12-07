@@ -388,9 +388,16 @@ export default function App() {
             {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{row[c] === null || row[c] === undefined ? "—" : typeof row[c] === "boolean" ? (row[c] ? "نعم" : "لا") : String(row[c])}</td>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <td className="row-actions">
               {active === "users" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleUser(row)}>{row.is_active ? "تعطيل" : "تفعيل"}</button></> :
                 active === "contracts" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? "إعادة فتح" : "إغلاق العقد"}</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></> :
-                <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></>}
+                canCreateActive ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></> : null}
+              {canViewAttachmentsActive && <button className="secondary-action" onClick={() => openAttachments(row)}>المرفقات</button>}
             </td>}</tr>)}
           </tbody></table></div>}
+        {attachmentTarget && <section className="attachment-panel">
+          <div className="attachment-heading"><div><strong>مرفقات: {attachmentTarget.label}</strong><small>الملفات خاصة ومحفوظة داخل مساحة تخزين غير عامة.</small></div><button className="secondary-action" onClick={() => { setAttachmentTarget(null); setAttachmentItems([]); }}>إغلاق</button></div>
+          {canUploadAttachments && <label className="attachment-upload">رفع ملف (PDF أو PNG أو JPG أو WEBP، حتى 10 MB)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" disabled={attachmentBusy} onChange={uploadSelectedAttachment} /></label>}
+          {attachmentBusy && <p className="muted">جارٍ تنفيذ العملية...</p>}
+          {attachmentItems.length === 0 ? <p className="muted">لا توجد مرفقات لهذا السجل.</p> : attachmentItems.map(item => <article className="attachment-item" key={item.id}><div><strong>{item.original_filename}</strong><small>{Math.ceil(item.file_size / 1024)} KB · {new Date(item.created_at).toLocaleString("ar")}</small></div><div className="row-actions"><button className="secondary-action" onClick={() => saveAttachment(item)}>تنزيل</button>{canUploadAttachments && <button className="delete-row" disabled={attachmentBusy} onClick={() => removeAttachment(item)}>حذف</button>}</div></article>)}
+        </section>}
       </>}
     </section>
   </main>;
