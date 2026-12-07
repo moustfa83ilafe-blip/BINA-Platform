@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -73,12 +72,13 @@ def create_request(
     response_model=list[MaintenanceRequestResponse]
 )
 def get_requests(
-    organization_id: UUID,
     building_id: UUID | None = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
+    # Tenant identity comes only from the verified token, never a query parameter.
     query = db.query(MaintenanceRequest).filter(
-        MaintenanceRequest.organization_id == organization_id
+        MaintenanceRequest.organization_id == user.organization_id
     )
 
     if building_id is not None:
@@ -97,12 +97,12 @@ def get_requests(
 )
 def get_request(
     request_id: UUID,
-    organization_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
     request = db.query(MaintenanceRequest).filter(
         MaintenanceRequest.id == request_id,
-        MaintenanceRequest.organization_id == organization_id
+        MaintenanceRequest.organization_id == user.organization_id
     ).first()
 
     if request is None:
