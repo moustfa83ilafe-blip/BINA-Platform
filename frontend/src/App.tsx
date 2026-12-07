@@ -1,5 +1,5 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
-import { createContract, createModule, createUser, deleteModule, getDashboardSummary, getModuleData, getProfile, login, ModuleKey, Profile, DashboardSummary, updateContract, updateModule, updateUser, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, NotificationItem } from "./api";
+import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import { createContract, createModule, createUser, deleteModule, getDashboardSummary, getModuleData, getProfile, login, ModuleKey, Profile, DashboardSummary, updateContract, updateModule, updateUser, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, NotificationItem, AttachmentItem, getAttachments, uploadAttachment, downloadAttachment, deleteAttachment } from "./api";
 
 const modules: { key: ModuleKey; label: string; icon: string }[] = [
   { key: "buildings", label: "المباني", icon: "▦" },
@@ -129,7 +129,7 @@ export default function App() {
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [showNotifications, setShowNotifications] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);\n  const [attachmentTarget, setAttachmentTarget] = useState<{ type: string; id: string; label: string } | null>(null);\n  const [attachmentItems, setAttachmentItems] = useState<AttachmentItem[]>([]);\n  const [attachmentBusy, setAttachmentBusy] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -177,7 +177,7 @@ export default function App() {
     catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديد الإشعارات كمقروءة"); }
   }
 
-  async function loadModule(key: ModuleKey, currentToken = token, currentProfile = profile) {
+  async function openAttachments(row: Record<string, unknown>) {\n    if (!row.id) return;\n    const typeMap: Record<string, string> = { buildings: "building", assets: "asset", maintenance: "maintenance", "work-orders": "work_order" };\n    const type = typeMap[active];\n    if (!type) return;\n    const target = { type, id: String(row.id), label: String(row.name_ar ?? row.title_ar ?? row.asset_code ?? row.building_code ?? row.request_number ?? row.work_order_number ?? row.id) };\n    setAttachmentTarget(target); setAttachmentBusy(true); setError("");\n    try { setAttachmentItems(await getAttachments(token, target.type, target.id)); }\n    catch (e) { setError(e instanceof Error ? e.message : "تعذر تحميل المرفقات"); setAttachmentItems([]); }\n    finally { setAttachmentBusy(false); }\n  }\n\n  async function uploadSelectedAttachment(event: ChangeEvent<HTMLInputElement>) {\n    const file = event.target.files?.[0];\n    if (!file || !attachmentTarget) return;\n    setAttachmentBusy(true); setError("");\n    try {\n      await uploadAttachment(token, attachmentTarget.type, attachmentTarget.id, file);\n      setAttachmentItems(await getAttachments(token, attachmentTarget.type, attachmentTarget.id));\n      setNotice("تم رفع المرفق بنجاح.");\n    } catch (e) { setError(e instanceof Error ? e.message : "تعذر رفع المرفق"); }\n    finally { setAttachmentBusy(false); event.target.value = ""; }\n  }\n\n  async function saveAttachment(item: AttachmentItem) {\n    try { const blob = await downloadAttachment(token, item.id); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = item.original_filename; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url); }\n    catch (e) { setError(e instanceof Error ? e.message : "تعذر تنزيل المرفق"); }\n  }\n\n  async function removeAttachment(item: AttachmentItem) {\n    if (!attachmentTarget || !window.confirm("هل تريد حذف هذا المرفق؟")) return;\n    setAttachmentBusy(true);\n    try { await deleteAttachment(token, item.id); setAttachmentItems(items => items.filter(entry => entry.id !== item.id)); setNotice("تم حذف المرفق."); }\n    catch (e) { setError(e instanceof Error ? e.message : "تعذر حذف المرفق"); }\n    finally { setAttachmentBusy(false); }\n  }\n\n  async function loadModule(key: ModuleKey, currentToken = token, currentProfile = profile) {
     if (!currentProfile) return;
     setActive(key); setLoading(true); setError(""); setNotice(""); setEditingRow(null); setShowCreate(false);
     try { setRows(await getModuleData(currentToken, currentProfile.organization_id, key)); }
@@ -269,7 +269,7 @@ export default function App() {
 
   const canManage = profile?.role === "admin" || profile?.role === "manager";
   const canManageUsers = profile?.role === "admin" || profile?.role === "manager";
-  const canCreateActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active)) || (profile?.role === "technician" && ["maintenance", "work-orders", "work-order-materials"].includes(active));
+  const canUploadAttachments = ["admin", "manager", "engineer", "technician"].includes(profile?.role ?? "");\n  const canViewAttachmentsActive = ["buildings", "assets", "maintenance", "work-orders"].includes(active);\n  const canCreateActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active)) || (profile?.role === "technician" && ["maintenance", "work-orders", "work-order-materials"].includes(active));
   const visibleModules = useMemo(() => modules.filter(m => !["users", "audit-logs"].includes(m.key) || canManageUsers), [canManageUsers]);
 
   if (!token || !profile) return (
@@ -384,8 +384,8 @@ export default function App() {
           {error && <p className="error">{error}</p>}<button disabled={busy}>{busy ? "جارٍ الحفظ..." : editingRow ? "حفظ التعديلات" : "حفظ"}</button>{editingRow && <button type="button" className="secondary-action" onClick={() => { setEditingRow(null); setShowCreate(false); }}>إلغاء</button>}
         </form>}
         {loading ? <div className="empty">جارٍ تحميل البيانات...</div> : rows.length === 0 ? <div className="empty">لا توجد سجلات لعرضها حالياً.</div> :
-          <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers)) && <th>إجراءات</th>}</tr></thead><tbody>
-            {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{row[c] === null || row[c] === undefined ? "—" : typeof row[c] === "boolean" ? (row[c] ? "نعم" : "لا") : String(row[c])}</td>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers)) && <td className="row-actions">
+          <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <th>إجراءات</th>}</tr></thead><tbody>
+            {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{row[c] === null || row[c] === undefined ? "—" : typeof row[c] === "boolean" ? (row[c] ? "نعم" : "لا") : String(row[c])}</td>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <td className="row-actions">
               {active === "users" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleUser(row)}>{row.is_active ? "تعطيل" : "تفعيل"}</button></> :
                 active === "contracts" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? "إعادة فتح" : "إغلاق العقد"}</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></> :
                 <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></>}
