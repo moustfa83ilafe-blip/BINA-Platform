@@ -52,7 +52,7 @@ PYTHONPATH=. DATABASE_URL=postgresql+psycopg://bina:bina@localhost:5432/bina JWT
 - Restrict `CORS_ORIGINS` to trusted frontend origins.
 - Keep public registration disabled. The bootstrap utility is only for an empty database.
 - The API is reachable through the Nginx reverse proxy; API and PostgreSQL host ports remain unpublished by default. Business API requests require an active JWT identity. ORM reads and writes are scoped to the authenticated organization.
-- Baseline write policies: admins/managers manage tenant records; engineers manage facilities, assets, maintenance, work orders and inventory; technicians manage maintenance requests, work orders and materials; staff/viewers are read-only.
+- Baseline write policies: admins/managers manage tenant records; engineers manage facilities, assets, maintenance, work orders and inventory; technicians can update execution progress only on work orders assigned to them and record materials only for those orders; staff/viewers are read-only except for future approved request-submission workflows.
 - The role matrix and tenant isolation need further integration/security review before production deployment.
 - Uploaded files are stored in the dedicated `bina_private_uploads` Docker volume, outside the public web root. Back up this volume together with PostgreSQL and test restoring both; metadata without its file volume is incomplete.
 - Back up PostgreSQL regularly and test restoration before live use.
@@ -86,6 +86,7 @@ The repository includes a production reverse-proxy overlay using Caddy. Caddy ob
    docker compose run --rm api sh -c "alembic upgrade head && python scripts/bootstrap_admin.py"
    ```
    The bootstrap script refuses to create a second initial organization.
+   After successful bootstrap, remove the `BOOTSTRAP_ADMIN_PASSWORD` value (and other one-time bootstrap values) from the server `.env` file.
 6. Start the full HTTPS stack:
    ```bash
    docker compose -f docker-compose.yml -f docker-compose.production.yml up --build -d
