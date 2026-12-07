@@ -42,7 +42,7 @@ export PROVISION_ORG_TYPE="facility_owner"
 export PROVISION_ADMIN_NAME_AR="اسم مدير المؤسسة"
 export PROVISION_ADMIN_EMAIL="admin@example.com"
 read -rsp "Initial administrator password: " PROVISION_ADMIN_PASSWORD
-printf '\\n'
+printf '\n'
 export PROVISION_ADMIN_PASSWORD
 export PROVISION_ADMIN_LANGUAGE="ar"
 docker compose run --rm \
