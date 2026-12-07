@@ -27,7 +27,7 @@ Sign in with the organization code, administrator email and password. Public reg
 - Authentication and current-user profile
 - Organization-scoped buildings, spaces and assets
 - Maintenance requests and work orders
-- Inventory and work-order material records
+- Inventory and work-order material records with transactional stock deduction, insufficient-stock prevention, and automatic cost reconciliation when material usage is edited or removed
 - Contract listing, creation, update and deletion
 - User listing, creation, role assignment and account activation/deactivation
 - Automatic tenant-scoped audit entries for authorized record changes, with an administrator/manager audit log viewer
@@ -55,7 +55,8 @@ PYTHONPATH=. DATABASE_URL=postgresql+psycopg://bina:bina@localhost:5432/bina JWT
 - Baseline write policies: admins/managers manage tenant records; engineers manage facilities, assets, maintenance, work orders and inventory; technicians can update execution progress only on work orders assigned to them and record materials only for those orders; staff/viewers are read-only except for future approved request-submission workflows.
 - The role matrix and tenant isolation need further integration/security review before production deployment.
 - Uploaded files are stored in the dedicated `bina_private_uploads` Docker volume, outside the public web root. Back up this volume together with PostgreSQL and test restoring both; metadata without its file volume is incomplete.
-- Back up PostgreSQL regularly and test restoration before live use.
+- Back up PostgreSQL regularly and test restoration before live use. The coordinated backup script briefly pauses public web traffic so the database dump and private-file archive represent the same operational snapshot.
+- Interactive API documentation is disabled when `ENVIRONMENT=production`; security headers and HSTS are applied at the web edge.
 
 
 ## Production deployment (VPS + automatic HTTPS)
