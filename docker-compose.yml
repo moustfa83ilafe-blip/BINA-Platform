@@ -37,3 +37,4 @@ services:
         condition: service_healthy
 volumes:
   bina_postgres_data:
+  bina_private_uploads:
