@@ -115,7 +115,6 @@ const labels: Record<string, string> = {
   phone: "رقم الهاتف",
   start_date: "تاريخ البداية",
   contract_value: "قيمة العقد",
-  full_name_en: "الاسم بالإنجليزية",
   actual_start: "بداية التنفيذ الفعلية",
   actual_end: "نهاية التنفيذ الفعلية",
   notes: "ملاحظات",
