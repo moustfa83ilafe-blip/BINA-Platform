@@ -186,3 +186,97 @@ def test_updated_at_trigger_refreshes_building_timestamp():
         db.query(Building).filter(Building.id == building.id).delete(synchronize_session=False)
         db.query(Organization).filter(Organization.id == organization.id).delete(synchronize_session=False)
         db.commit()
+
+
+def test_api_tenant_scope_ignores_foreign_organization_filter_and_blocks_foreign_create():
+    suffix = uuid.uuid4().hex[:10]
+    first = second = user = own = foreign = None
+    first_id = second_id = None
+    try:
+        with SessionLocal() as db:
+            first = Organization(code=f"API-A-{suffix}", name_ar="المؤسسة الأولى", organization_type="test")
+            second = Organization(code=f"API-B-{suffix}", name_ar="المؤسسة الثانية", organization_type="test")
+            db.add_all([first, second])
+            db.flush()
+            user = User(
+                organization_id=first.id,
+                full_name_ar="مهندس اختبار العزل",
+                email=f"tenant-api-{suffix}@example.com",
+                password_hash=hash_password("tenant-api-test-password"),
+                role="engineer",
+                preferred_language="ar",
+                is_active=True,
+            )
+            db.add(user)
+            db.flush()
+            own = Building(
+                organization_id=first.id,
+                building_code=f"API-OWN-{suffix}",
+                name_ar="مبنى المؤسسة الأولى",
+                number_of_floors=1,
+            )
+            foreign = Building(
+                organization_id=second.id,
+                building_code=f"API-FOREIGN-{suffix}",
+                name_ar="مبنى المؤسسة الثانية",
+                number_of_floors=1,
+            )
+            db.add_all([own, foreign])
+            db.commit()
+            first_id, second_id = first.id, second.id
+
+        login = client.post("/api/v1/auth/login", json={
+            "organization_code": f"API-A-{suffix}",
+            "username": f"tenant-api-{suffix}@example.com",
+            "password": "tenant-api-test-password",
+        })
+        assert login.status_code == 200
+        headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+        own_response = client.get(
+            "/api/v1/buildings/",
+            params={"organization_id": str(first_id)},
+            headers=headers,
+        )
+        assert own_response.status_code == 200
+        assert [item["building_code"] for item in own_response.json()] == [f"API-OWN-{suffix}"]
+
+        foreign_response = client.get(
+            "/api/v1/buildings/",
+            params={"organization_id": str(second_id)},
+            headers=headers,
+        )
+        assert foreign_response.status_code == 200
+        assert foreign_response.json() == []
+
+        foreign_create = client.post(
+            "/api/v1/buildings/",
+            headers=headers,
+            json={
+                "organization_id": str(second_id),
+                "building_code": f"API-BAD-{suffix}",
+                "name_ar": "محاولة كتابة خارج المؤسسة",
+                "number_of_floors": 1,
+            },
+        )
+        assert foreign_create.status_code == 403
+
+        own_create = client.post(
+            "/api/v1/buildings/",
+            headers=headers,
+            json={
+                "organization_id": str(first_id),
+                "building_code": f"API-NEW-{suffix}",
+                "name_ar": "مبنى جديد داخل المؤسسة",
+                "number_of_floors": 1,
+            },
+        )
+        assert own_create.status_code == 201
+    finally:
+        if first_id and second_id:
+            with SessionLocal() as db:
+                db.query(AuditLog).filter(AuditLog.organization_id.in_([first_id, second_id])).delete(synchronize_session=False)
+                db.query(Building).filter(Building.organization_id.in_([first_id, second_id])).delete(synchronize_session=False)
+                db.query(User).filter(User.organization_id.in_([first_id, second_id])).delete(synchronize_session=False)
+                db.query(Organization).filter(Organization.id.in_([first_id, second_id])).delete(synchronize_session=False)
+                db.commit()
