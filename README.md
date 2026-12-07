@@ -31,9 +31,12 @@ Sign in with the organization code, administrator email and password. Public reg
 - Contract listing, creation, update and deletion
 - User listing, creation, role assignment and account activation/deactivation
 - Automatic tenant-scoped audit entries for authorized record changes, with an administrator/manager audit log viewer
-- Arabic dashboard navigation, live operational KPI cards and data tables\n- Private notification inbox with unread count, recipient-only listing, mark-as-read and mark-all-as-read actions
+- Arabic dashboard navigation, live operational KPI cards and data tables
+- Private notifications inbox with unread count and recipient-only read actions
+- Private attachments for buildings, assets, maintenance requests and work orders (PDF/PNG/JPG/WEBP, maximum 10 MB), with authenticated download and a persistent private Docker volume
+- Private notification inbox with unread count, recipient-only listing, mark-as-read and mark-all-as-read actions
 
-The frontend provides create/list/edit workflows for the main operational records, user activation, contract status controls and permission-aware deletion. The API also provides validated tenant-scoped update and delete operations. Advanced reporting/export, file attachments, external integrations and deeper business-specific workflows remain planned work. Notification inbox APIs and the Arabic frontend inbox are implemented and covered by integration tests.
+The frontend provides create/list/edit workflows for the main operational records, user activation, contract status controls and permission-aware deletion. The API also provides validated tenant-scoped update and delete operations. Advanced reporting/export, external integrations and deeper business-specific workflows remain planned work. Notification and attachment APIs are integrated with the Arabic frontend and covered by backend integration tests.
 
 ## CI and tests
 GitHub Actions runs Alembic migrations and backend tests against PostgreSQL 16, then builds and tests the React frontend. For local backend tests, use a disposable PostgreSQL database and set `DATABASE_URL` and `JWT_SECRET_KEY` before running:
@@ -50,4 +53,5 @@ PYTHONPATH=. DATABASE_URL=postgresql+psycopg://bina:bina@localhost:5432/bina JWT
 - The API is reachable through the Nginx reverse proxy; API and PostgreSQL host ports remain unpublished by default. Business API requests require an active JWT identity. ORM reads and writes are scoped to the authenticated organization.
 - Baseline write policies: admins/managers manage tenant records; engineers manage facilities, assets, maintenance, work orders and inventory; technicians manage maintenance requests, work orders and materials; staff/viewers are read-only.
 - The role matrix and tenant isolation need further integration/security review before production deployment.
+- Uploaded files are stored in the dedicated `bina_private_uploads` Docker volume, outside the public web root. Back up this volume together with PostgreSQL and test restoring both; metadata without its file volume is incomplete.
 - Back up PostgreSQL regularly and test restoration before live use.
