@@ -7,9 +7,10 @@ This repository includes a Render Blueprint in `render.yaml` for a temporary, pu
 - `bina-demo-ui`: static React/Vite frontend.
 - `bina-demo-api`: FastAPI Docker web service.
 - `bina-demo-db`: PostgreSQL 16 database.
+- A one-time initial deployment hook that creates three fictional organizations, separate administrator accounts, and sample building, space, asset, maintenance, work-order, inventory, material, and contract records.
 - HTTPS and provider-managed `onrender.com` addresses; no custom domain is required.
 
-The Blueprint pins the API CORS origin and frontend API URL to the service names configured in the file. If the provider assigns different hostnames, update both values in the Render service settings before testing.
+The Blueprint pins the API CORS origin, frontend API URL, and frontend Content-Security-Policy API origin to the service names configured in the file. If the provider assigns different hostnames, update all three values before testing and redeploy the frontend.
 
 ## Important free-plan limitations
 
@@ -33,10 +34,11 @@ Therefore:
    `https://bina-demo-api.onrender.com/api/v1/health/ready`
 6. Open the frontend:
    `https://bina-demo-ui.onrender.com`
-7. Create demo tenants using the trusted operator provisioning script described in the main deployment guide. Use fictional organization details and separate admin accounts. Never put demo passwords in this repository.
-8. Verify login, tenant isolation, role permissions, and CRUD workflows for each tenant before recording.
-9. Capture the Arabic, English, and French walkthroughs from the working demo, and label the environment and records as fictional demonstration data.
+7. During Blueprint creation, provide three different temporary passwords for the secret variables `DEMO_NOOR_ADMIN_PASSWORD`, `DEMO_OFOQ_ADMIN_PASSWORD`, and `DEMO_RIYADA_ADMIN_PASSWORD`. Each must be at least 14 characters. Do not reuse personal passwords.
+8. The API's one-time initial deployment hook creates the fictional tenants and sample records. The login emails are `admin.noor@example.com`, `admin.ofouq@example.com`, and `admin.riyada@example.com`. The passwords are the ones entered into the secret prompts; they are not written to Git or printed in logs.
+9. Verify login, tenant isolation, role permissions, and CRUD workflows for each tenant before recording. If the initial hook fails, inspect the deployment logs and fix the cause before attempting a controlled rerun; do not manually create duplicate records.
+10. Capture the Arabic, English, and French walkthroughs from the working demo, and label the environment and records as fictional demonstration data.
 
 ## Current deployment status
 
-Adding this Blueprint does not create a Render account, provision cloud resources, deploy the application, or create tenant accounts. Those actions require an authorized account holder to approve the Blueprint in the hosting dashboard. The repository's GitHub CI checks do not validate a live Render deployment.
+Adding this Blueprint does not create a Render account, provision cloud resources, or deploy the application. Those actions require an authorized account holder to approve the Blueprint in the hosting dashboard. The tenant seed hook runs only after the first successful API deployment. The repository's GitHub CI checks do not validate a live Render deployment.
