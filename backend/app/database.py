@@ -38,6 +38,10 @@ def _validate_tenant_and_role_writes(session, flush_context, instances):
     technician_models = {"MaintenanceRequest", "WorkOrder", "WorkOrderMaterial"}
     for obj in list(session.new) + list(session.dirty) + list(session.deleted):
         model_name = type(obj).__name__
+        if model_name == "Notification":
+            if obj.organization_id != org_id or obj.user_id != session.info.get("user_id"):
+                raise AuthorizationError("Notifications can only be changed by their recipient")
+            continue
         if model_name == "AuditLog":
             continue
         if model_name == "Organization":
