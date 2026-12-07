@@ -29,4 +29,4 @@ def health(): return {"status": "ok", "platform": "BINA", "version": settings.ap
 
 @app.get("/api/v1")
 def api_info():
-    return {"name": "BINA API", "version": settings.app_version, "modules": ["Authentication", "Organizations", "Buildings", "Spaces", "Assets", "Maintenance", "Work Orders", "Inventory", "Work Order Materials"]}
+    return {"name": "BINA API", "version": settings.app_version, "modules": ["Authentication", "Organizations", "User Management", "Buildings", "Spaces", "Assets", "Maintenance", "Work Orders", "Inventory", "Work Order Materials", "Contracts", "Audit Logs"]}
