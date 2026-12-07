@@ -136,6 +136,13 @@ export default function App() {
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر حذف السجل"); }
   }
 
+  function startEdit(row: Record<string, unknown>) {
+    setEditingRow(row);
+    setShowCreate(true);
+    setError("");
+    setNotice("");
+  }
+
   async function toggleUser(row: Record<string, unknown>) {
     const id = String(row.id);
     const nextActive = !Boolean(row.is_active);
@@ -203,8 +210,15 @@ export default function App() {
           <button className="secondary" onClick={() => loadModule(active as ModuleKey)}>تحديث</button>
         </div>
         {showCreate && <form className="form-panel" onSubmit={submitCreate}>
-          <h3>{active === "users" ? "مستخدم جديد" : active === "contracts" ? "عقد جديد" : "سجل جديد"}</h3>
-          {active === "users" ? <>
+          <h3>{editingRow ? "تعديل السجل" : active === "users" ? "مستخدم جديد" : active === "contracts" ? "عقد جديد" : "سجل جديد"}</h3>
+          {editingRow ? <div className="form-grid">{editFields[active as ModuleKey].map(field => {
+            const dateFields = ["purchase_date", "warranty_expiry", "installation_date", "start_date", "end_date"];
+            const numberFields = ["total_area", "number_of_floors", "construction_year", "floor_number", "area", "labor_cost", "material_cost", "contract_value", "quantity", "minimum_quantity", "unit_cost", "quantity_used"];
+            const type = field === "password" ? "password" : field === "email" ? "email" : dateFields.includes(field) ? "date" : field === "scheduled_start" || field === "scheduled_end" ? "datetime-local" : numberFields.includes(field) ? "number" : "text";
+            const raw = editingRow[field];
+            const value = raw === null || raw === undefined ? "" : type === "date" ? String(raw).slice(0, 10) : type === "datetime-local" ? String(raw).slice(0, 16) : String(raw);
+            return <label key={field}>{labels[field] ?? field}<input name={field} type={type} defaultValue={field === "password" ? "" : value} step={numberFields.includes(field) ? "0.01" : undefined} placeholder={field === "password" ? "اتركه فارغاً دون تغيير كلمة المرور" : undefined} /></label>;
+          })}</div> : active === "users" ? <>
             <label>الاسم الكامل<input name="full_name_ar" required minLength={2} /></label>
             <label>البريد الإلكتروني<input name="email" type="email" required /></label>
             <label>كلمة المرور<input name="password" type="password" required minLength={10} /></label>
@@ -249,14 +263,14 @@ export default function App() {
             <label>معرّف أمر العمل<input name="work_order_id" required /></label><label>معرّف صنف المخزون<input name="inventory_item_id" required /></label>
             <label>الكمية المستخدمة<input name="quantity_used" type="number" min="0.01" step="0.01" required /></label><label>تكلفة الوحدة<input name="unit_cost" type="number" min="0" step="0.01" defaultValue="0" /></label>
           </>}
-          {error && <p className="error">{error}</p>}<button disabled={busy}>{busy ? "جارٍ الحفظ..." : "حفظ"}</button>
+          {error && <p className="error">{error}</p>}<button disabled={busy}>{busy ? "جارٍ الحفظ..." : editingRow ? "حفظ التعديلات" : "حفظ"}</button>{editingRow && <button type="button" className="secondary-action" onClick={() => { setEditingRow(null); setShowCreate(false); }}>إلغاء</button>}
         </form>}
         {loading ? <div className="empty">جارٍ تحميل البيانات...</div> : rows.length === 0 ? <div className="empty">لا توجد سجلات لعرضها حالياً.</div> :
           <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers)) && <th>إجراءات</th>}</tr></thead><tbody>
             {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{row[c] === null || row[c] === undefined ? "—" : typeof row[c] === "boolean" ? (row[c] ? "نعم" : "لا") : String(row[c])}</td>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers)) && <td className="row-actions">
-              {active === "users" ? <button className="secondary-action" onClick={() => toggleUser(row)}>{row.is_active ? "تعطيل" : "تفعيل"}</button> :
-                active === "contracts" ? <button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? "إعادة فتح" : "إغلاق العقد"}</button> :
-                <button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button>}
+              {active === "users" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleUser(row)}>{row.is_active ? "تعطيل" : "تفعيل"}</button></> :
+                active === "contracts" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? "إعادة فتح" : "إغلاق العقد"}</button></> :
+                <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></>}
             </td>}</tr>)}
           </tbody></table></div>}
       </>}
