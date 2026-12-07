@@ -87,10 +87,14 @@ export default function App() {
         await createUser(token, data);
         setNotice("تم إنشاء المستخدم بنجاح.");
       } else if (active === "contracts") {
-        if (data.contract_value === "") delete data.contract_value;
-        else if (data.contract_value) data.contract_value = Number(data.contract_value);
+        if (data.contract_value) data.contract_value = Number(data.contract_value);
         await createContract(token, data);
         setNotice("تم إنشاء العقد بنجاح.");
+      } else {
+        if (active !== "spaces") data.organization_id = profile.organization_id;
+        if (active === "maintenance") data.requester_id = profile.id;
+        await createModule(token, profile.organization_id, active as ModuleKey, data);
+        setNotice("تم إنشاء السجل بنجاح.");
       }
       setShowCreate(false);
       await loadModule(active as ModuleKey);
@@ -143,7 +147,7 @@ export default function App() {
           <button className="secondary" onClick={() => loadModule(active as ModuleKey)}>تحديث</button>
         </div>
         {showCreate && <form className="form-panel" onSubmit={submitCreate}>
-          <h3>{active === "users" ? "مستخدم جديد" : "عقد جديد"}</h3>
+          <h3>{active === "users" ? "مستخدم جديد" : active === "contracts" ? "عقد جديد" : "سجل جديد"}</h3>
           {active === "users" ? <>
             <label>الاسم الكامل<input name="full_name_ar" required minLength={2} /></label>
             <label>البريد الإلكتروني<input name="email" type="email" required /></label>
@@ -151,14 +155,43 @@ export default function App() {
             <label>رقم الهاتف<input name="phone" /></label>
             <label>الدور<select name="role" defaultValue="staff"><option value="manager">مدير</option><option value="engineer">مهندس</option><option value="technician">فني</option><option value="staff">موظف</option><option value="viewer">مشاهد</option></select></label>
             <label>اللغة<select name="preferred_language" defaultValue="ar"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option></select></label>
-          </> : <>
-            <label>رقم العقد<input name="contract_number" required /></label>
-            <label>عنوان العقد<input name="title_ar" required /></label>
-            <label>اسم المقاول<input name="contractor_name" /></label>
-            <label>تاريخ البداية<input name="start_date" type="date" /></label>
-            <label>تاريخ النهاية<input name="end_date" type="date" /></label>
-            <label>قيمة العقد<input name="contract_value" type="number" min="0" step="0.01" /></label>
+          </> : active === "contracts" ? <>
+            <label>رقم العقد<input name="contract_number" required /></label><label>عنوان العقد<input name="title_ar" required /></label>
+            <label>اسم المقاول<input name="contractor_name" /></label><label>تاريخ البداية<input name="start_date" type="date" /></label>
+            <label>تاريخ النهاية<input name="end_date" type="date" /></label><label>قيمة العقد<input name="contract_value" type="number" min="0" step="0.01" /></label>
             <label>الحالة<select name="contract_status" defaultValue="active"><option value="active">نشط</option><option value="pending">قيد الإجراء</option><option value="expired">منتهي</option><option value="closed">مغلق</option></select></label>
+          </> : active === "buildings" ? <>
+            <label>رمز المبنى<input name="building_code" required /></label><label>اسم المبنى<input name="name_ar" required /></label>
+            <label>المدينة<input name="city" /></label><label>عدد الطوابق<input name="number_of_floors" type="number" min="1" defaultValue="1" /></label>
+            <label>نوع المبنى<input name="building_type" /></label><label>المساحة الإجمالية<input name="total_area" type="number" min="0" step="0.01" /></label>
+          </> : active === "spaces" ? <>
+            <label>معرّف المبنى<input name="building_id" required /></label><label>رمز المساحة<input name="space_code" required /></label>
+            <label>اسم المساحة<input name="name_ar" required /></label><label>الطابق<input name="floor_number" type="number" /></label>
+            <label>المساحة<input name="area" type="number" min="0" step="0.01" /></label><label>نوع المساحة<input name="space_type" /></label>
+          </> : active === "assets" ? <>
+            <label>رمز الأصل<input name="asset_code" required /></label><label>اسم الأصل<input name="name_ar" required /></label>
+            <label>معرّف المبنى<input name="building_id" /></label><label>معرّف المساحة<input name="space_id" /></label>
+            <label>التصنيف<input name="category" /></label><label>الشركة المصنعة<input name="manufacturer" /></label>
+            <label>الحالة<select name="asset_status" defaultValue="operational"><option value="operational">تشغيلي</option><option value="under_maintenance">قيد الصيانة</option><option value="out_of_service">خارج الخدمة</option></select></label>
+            <label>الأهمية<select name="criticality" defaultValue="medium"><option value="low">منخفضة</option><option value="medium">متوسطة</option><option value="high">عالية</option><option value="critical">حرجة</option></select></label>
+          </> : active === "maintenance" ? <>
+            <label>معرّف المبنى<input name="building_id" required /></label><label>معرّف الأصل<input name="asset_id" /></label>
+            <label>رقم الطلب<input name="request_number" required /></label><label>عنوان الطلب<input name="title_ar" required /></label>
+            <label>الأولوية<select name="priority" defaultValue="normal"><option value="low">منخفضة</option><option value="normal">عادية</option><option value="high">عالية</option><option value="urgent">عاجلة</option></select></label>
+            <label>الوصف<input name="description" /></label>
+          </> : active === "work-orders" ? <>
+            <label>معرّف المبنى<input name="building_id" required /></label><label>رقم أمر العمل<input name="work_order_number" required /></label>
+            <label>العنوان<input name="title_ar" required /></label><label>نوع العمل<input name="work_type" required /></label>
+            <label>معرّف طلب الصيانة<input name="request_id" /></label><label>معرّف الأصل<input name="asset_id" /></label>
+            <label>معرّف الفني<input name="assigned_to" /></label><label>الأولوية<select name="priority" defaultValue="normal"><option value="normal">عادية</option><option value="high">عالية</option><option value="urgent">عاجلة</option></select></label>
+          </> : active === "inventory" ? <>
+            <label>رمز الصنف<input name="item_code" required /></label><label>اسم الصنف<input name="name_ar" required /></label>
+            <label>التصنيف<input name="category" /></label><label>الوحدة<input name="unit" defaultValue="piece" /></label>
+            <label>الكمية<input name="quantity" type="number" min="0" step="0.01" defaultValue="0" /></label><label>حد إعادة الطلب<input name="minimum_quantity" type="number" min="0" step="0.01" defaultValue="0" /></label>
+            <label>تكلفة الوحدة<input name="unit_cost" type="number" min="0" step="0.01" defaultValue="0" /></label>
+          </> : <>
+            <label>معرّف أمر العمل<input name="work_order_id" required /></label><label>معرّف صنف المخزون<input name="inventory_item_id" required /></label>
+            <label>الكمية المستخدمة<input name="quantity_used" type="number" min="0.01" step="0.01" required /></label><label>تكلفة الوحدة<input name="unit_cost" type="number" min="0" step="0.01" defaultValue="0" /></label>
           </>}
           {error && <p className="error">{error}</p>}<button disabled={busy}>{busy ? "جارٍ الحفظ..." : "حفظ"}</button>
         </form>}
