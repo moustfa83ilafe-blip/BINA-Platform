@@ -108,7 +108,7 @@ def test_tenant_scope_hides_other_organizations_and_blocks_cross_tenant_writes()
 
 def test_dashboard_returns_authenticated_organization_metrics():
     suffix = uuid.uuid4().hex[:10]
-    email = f"admin-{suffix}@example.test"
+    email = f"admin-{suffix}@example.com"
     organization = None
     with SessionLocal() as db:
         organization = Organization(
