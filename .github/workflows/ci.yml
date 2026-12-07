@@ -54,7 +54,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install exact direct dependency versions
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high
       - run: npm run build
