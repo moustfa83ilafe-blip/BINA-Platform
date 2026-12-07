@@ -276,6 +276,38 @@ def test_technician_attachments_are_limited_to_assigned_work_orders_and_own_uplo
         )
         assert unassigned_upload.status_code == 404
 
+        engineer_building_upload = client.post(
+            f"/api/v1/attachments/?entity_type=building&entity_id={building_id}",
+            headers=engineer_headers,
+            files={"file": ("building-engineer.pdf", pdf, "application/pdf")},
+        )
+        assert engineer_building_upload.status_code == 201
+        building_attachment_id = engineer_building_upload.json()["id"]
+        assert client.get(
+            f"/api/v1/attachments/?entity_type=building&entity_id={building_id}",
+            headers=technician_headers,
+        ).status_code == 404
+        assert client.get(
+            f"/api/v1/attachments/{building_attachment_id}/download",
+            headers=technician_headers,
+        ).status_code == 404
+
+        engineer_unassigned_upload = client.post(
+            f"/api/v1/attachments/?entity_type=work_order&entity_id={unassigned_id}",
+            headers=engineer_headers,
+            files={"file": ("unassigned-engineer.pdf", pdf, "application/pdf")},
+        )
+        assert engineer_unassigned_upload.status_code == 201
+        unassigned_attachment_id = engineer_unassigned_upload.json()["id"]
+        assert client.get(
+            f"/api/v1/attachments/?entity_type=work_order&entity_id={unassigned_id}",
+            headers=technician_headers,
+        ).status_code == 404
+        assert client.get(
+            f"/api/v1/attachments/{unassigned_attachment_id}/download",
+            headers=technician_headers,
+        ).status_code == 404
+
         engineer_upload = client.post(
             f"/api/v1/attachments/?entity_type=work_order&entity_id={assigned_id}",
             headers=engineer_headers,
