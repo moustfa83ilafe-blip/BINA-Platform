@@ -19,7 +19,7 @@ Integrated Facility Management Platform for organizations, buildings, spaces, as
    `docker compose run --rm api sh -c "alembic upgrade head && python scripts/bootstrap_admin.py"`
    The script refuses to run if an organization already exists.
 7. Start the application: `docker compose up --build -d`.
-8. Open the frontend at http://localhost:5173, API documentation at http://localhost:8000/docs, and readiness at http://localhost:8000/api/v1/health/ready.
+8. Open the frontend at http://localhost:5173 and check readiness at http://localhost:5173/api/v1/health/ready. The API and PostgreSQL ports are not published to the internet; the browser reaches the API through the Nginx reverse proxy. Set `WEB_PORT=80` when publishing the frontend on a standard HTTP port, and terminate HTTPS at a trusted reverse proxy/load balancer.
 
 Sign in with the organization code, administrator email and password. Public registration remains disabled by default.
 
@@ -31,9 +31,9 @@ Sign in with the organization code, administrator email and password. Public reg
 - Contract listing, creation, update and deletion
 - User listing, creation, role assignment and account activation/deactivation
 - Automatic tenant-scoped audit entries for authorized record changes, with an administrator/manager audit log viewer
-- Arabic dashboard navigation and data tables
+- Arabic dashboard navigation, live operational KPI cards and data tables
 
-The frontend provides create/list workflows for the main operational records and permission-aware delete actions. The API also provides validated full-record replacement (PUT) and deletion (DELETE) for tenant-scoped operational resources. Inline edit forms for every module, reporting, notifications, integrations, and deeper business-specific workflows remain planned work and must be completed before describing the product as fully production-ready.
+The frontend provides create/list/edit workflows for the main operational records, user activation, contract status controls and permission-aware deletion. The API also provides validated tenant-scoped update and delete operations. Advanced reporting/export, notifications, attachments, integrations and deeper business-specific workflows remain planned work.
 
 ## CI and tests
 GitHub Actions runs Alembic migrations and backend tests against PostgreSQL 16, then builds and tests the React frontend. For local backend tests, use a disposable PostgreSQL database and set `DATABASE_URL` and `JWT_SECRET_KEY` before running:
@@ -44,10 +44,10 @@ PYTHONPATH=. DATABASE_URL=postgresql+psycopg://bina:bina@localhost:5432/bina JWT
 ```
 
 ## Security and deployment notes
-- Never use example secrets in production; production startup rejects the placeholder JWT secret.
+- Never use example secrets in production; production startup rejects placeholder/short JWT secrets, public registration, and wildcard CORS origins.
 - Restrict `CORS_ORIGINS` to trusted frontend origins.
 - Keep public registration disabled. The bootstrap utility is only for an empty database.
-- Business API requests require an active JWT identity. ORM reads and writes are scoped to the authenticated organization.
+- The API is reachable through the Nginx reverse proxy; API and PostgreSQL host ports remain unpublished by default. Business API requests require an active JWT identity. ORM reads and writes are scoped to the authenticated organization.
 - Baseline write policies: admins/managers manage tenant records; engineers manage facilities, assets, maintenance, work orders and inventory; technicians manage maintenance requests, work orders and materials; staff/viewers are read-only.
 - The role matrix and tenant isolation need further integration/security review before production deployment.
 - Back up PostgreSQL regularly and test restoration before live use.
