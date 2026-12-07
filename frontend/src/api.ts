@@ -96,3 +96,18 @@ export function updateUser(token: string, id: string, data: Record<string, unkno
 export function updateContract(token: string, id: string, data: Record<string, unknown>) {
   return request(`/contracts/${id}`, token, { method: "PATCH", body: JSON.stringify(data) });
 }
+
+export type DashboardSummary = {
+  buildings: number;
+  spaces: number;
+  assets: number;
+  users: number;
+  open_maintenance: number;
+  active_work_orders: number;
+  low_stock_items: number;
+  contracts_expiring: number;
+};
+
+export function getDashboardSummary(token: string) {
+  return request<DashboardSummary>("/dashboard/summary", token);
+}
