@@ -98,8 +98,8 @@ const translations: Record<string, { en: string; fr: string }> = {
     "fr": "N° de demande"
   },
   "العنوان": {
-    "en": "Address",
-    "fr": "Adresse"
+    "en": "Title",
+    "fr": "Titre"
   },
   "الأولوية": {
     "en": "Priority",
@@ -827,14 +827,7 @@ const translations: Record<string, { en: string; fr: string }> = {
   },
 
   "مرحباً،": { "en": "Hello,", "fr": "Bonjour," },
-  "العنوان": { "en": "Title", "fr": "Titre" },
   "عنوان الموقع": { "en": "Address", "fr": "Adresse" },
-  "معرّف المبنى": { "en": "Building ID", "fr": "ID du bâtiment" },
-  "معرّف المساحة": { "en": "Space ID", "fr": "ID de l’espace" },
-  "الشركة المصنعة": { "en": "Manufacturer", "fr": "Fabricant" },
-  "رقم الهاتف": { "en": "Phone Number", "fr": "Téléphone" },
-  "تاريخ البداية": { "en": "Start Date", "fr": "Date de début" },
-  "قيمة العقد": { "en": "Contract Value", "fr": "Valeur du contrat" },
   "بداية التنفيذ الفعلية": { "en": "Actual Start", "fr": "Début réel" },
   "نهاية التنفيذ الفعلية": { "en": "Actual End", "fr": "Fin réelle" }
 
