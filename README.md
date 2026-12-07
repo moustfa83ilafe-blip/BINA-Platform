@@ -6,7 +6,7 @@ Integrated Facility Management Platform for organizations, buildings, spaces, as
 - API: Python 3.12, FastAPI, SQLAlchemy 2, Alembic
 - Database: PostgreSQL 16, schema `bina`
 - Authentication: JWT access tokens and Argon2 password hashing
-- Frontend: React 18, TypeScript and Vite with Arabic RTL interface
+- Frontend: React 18, TypeScript and Vite with Arabic RTL interface; production container served by Nginx
 - Local orchestration: Docker Compose
 
 ## First-time setup
