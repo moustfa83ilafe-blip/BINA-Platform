@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from uuid import UUID
+from typing import Literal
 
 ALLOWED_ROLES = {"admin", "manager", "engineer", "technician", "staff", "viewer"}
 
@@ -10,7 +11,7 @@ class UserCreate(BaseModel):
     password: str = Field(min_length=10, max_length=128)
     phone: str | None = Field(default=None, max_length=30)
     role: str = "staff"
-    preferred_language: str = "ar"
+    preferred_language: Literal["ar", "en", "fr"] = "ar"
 
 class UserUpdate(BaseModel):
     full_name_ar: str | None = Field(default=None, min_length=2, max_length=200)
@@ -19,7 +20,7 @@ class UserUpdate(BaseModel):
     password: str | None = Field(default=None, min_length=10, max_length=128)
     phone: str | None = Field(default=None, max_length=30)
     role: str | None = None
-    preferred_language: str | None = None
+    preferred_language: Literal["ar", "en", "fr"] | None = None
     is_active: bool | None = None
 
 class UserAdminResponse(BaseModel):
