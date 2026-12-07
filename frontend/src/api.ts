@@ -143,6 +143,7 @@ export function markAllNotificationsRead(token: string) {
 
 export type AttachmentItem = {
   id: string;
+  uploaded_by: string;
   entity_type: string;
   entity_id: string;
   original_filename: string;
