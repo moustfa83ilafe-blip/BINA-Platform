@@ -3,6 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.database import get_db
 from app.models import BuildingSpace, Building
@@ -14,28 +15,34 @@ router = APIRouter(
 )
 
 
-@router.post("/", response_model=SpaceResponse)
+@router.post(
+    "/",
+    response_model=SpaceResponse,
+    status_code=201
+)
 def create_space(
     data: SpaceCreate,
+    organization_id: UUID,
     db: Session = Depends(get_db)
 ):
     building = db.query(Building).filter(
-        Building.id == data.building_id
+        Building.id == data.building_id,
+        Building.organization_id == organization_id
     ).first()
 
-    if not building:
+    if building is None:
         raise HTTPException(
             status_code=404,
-            detail="Building not found"
+            detail="Building not found in this organization"
         )
 
-    if data.parent_space_id:
+    if data.parent_space_id is not None:
         parent = db.query(BuildingSpace).filter(
             BuildingSpace.id == data.parent_space_id,
             BuildingSpace.building_id == data.building_id
         ).first()
 
-        if not parent:
+        if parent is None:
             raise HTTPException(
                 status_code=404,
                 detail="Parent space not found in this building"
@@ -44,37 +51,75 @@ def create_space(
     space = BuildingSpace(**data.model_dump())
 
     db.add(space)
-    db.commit()
-    db.refresh(space)
+
+    try:
+        db.commit()
+        db.refresh(space)
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Space code already exists or "
+                "the building/parent relationship is invalid"
+            )
+        )
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Database error while creating space"
+        )
 
     return space
 
 
-@router.get("/", response_model=list[SpaceResponse])
+@router.get(
+    "/",
+    response_model=list[SpaceResponse]
+)
 def get_spaces(
-    building_id: UUID = None,
+    organization_id: UUID,
+    building_id: UUID | None = None,
     db: Session = Depends(get_db)
 ):
-    query = db.query(BuildingSpace)
+    query = db.query(BuildingSpace).join(
+        Building,
+        BuildingSpace.building_id == Building.id
+    ).filter(
+        Building.organization_id == organization_id
+    )
 
-    if building_id:
+    if building_id is not None:
         query = query.filter(
             BuildingSpace.building_id == building_id
         )
 
-    return query.all()
+    return query.order_by(
+        BuildingSpace.created_at.desc()
+    ).all()
 
 
-@router.get("/{space_id}", response_model=SpaceResponse)
+@router.get(
+    "/{space_id}",
+    response_model=SpaceResponse
+)
 def get_space(
     space_id: UUID,
+    organization_id: UUID,
     db: Session = Depends(get_db)
 ):
-    space = db.query(BuildingSpace).filter(
-        BuildingSpace.id == space_id
+    space = db.query(BuildingSpace).join(
+        Building,
+        BuildingSpace.building_id == Building.id
+    ).filter(
+        BuildingSpace.id == space_id,
+        Building.organization_id == organization_id
     ).first()
 
-    if not space:
+    if space is None:
         raise HTTPException(
             status_code=404,
             detail="Space not found"
