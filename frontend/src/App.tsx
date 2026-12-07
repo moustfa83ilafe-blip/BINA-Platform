@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { createContract, createUser, getModuleData, getProfile, login, ModuleKey, Profile } from "./api";
+import { createContract, createModule, createUser, getModuleData, getProfile, login, ModuleKey, Profile } from "./api";
 
 const modules: { key: ModuleKey; label: string; icon: string }[] = [
   { key: "buildings", label: "المباني", icon: "▦" },
@@ -9,6 +9,7 @@ const modules: { key: ModuleKey; label: string; icon: string }[] = [
   { key: "work-orders", label: "أوامر العمل", icon: "▤" },
   { key: "inventory", label: "المخزون", icon: "▣" },
   { key: "contracts", label: "العقود", icon: "▧" },
+  { key: "work-order-materials", label: "مواد أوامر العمل", icon: "▣" },
   { key: "users", label: "المستخدمون", icon: "♙" },
 ];
 
@@ -18,6 +19,7 @@ const titles: Record<ModuleKey, string[]> = {
   assets: ["asset_code", "name_ar", "category", "asset_status", "criticality"],
   maintenance: ["request_number", "title_ar", "priority", "request_status", "requested_at"],
   "work-orders": ["work_order_number", "title_ar", "work_type", "priority", "status"],
+  "work-order-materials": ["work_order_id", "inventory_item_id", "quantity_used", "unit_cost", "created_at"],
   inventory: ["item_code", "name_ar", "quantity", "minimum_quantity", "unit_cost"],
   contracts: ["contract_number", "title_ar", "contractor_name", "contract_status", "end_date"],
   users: ["full_name_ar", "email", "role", "preferred_language", "is_active"],
@@ -30,7 +32,7 @@ const labels: Record<string, string> = {
   asset_status: "حالة الأصل", criticality: "الأهمية", request_number: "رقم الطلب",
   title_ar: "العنوان", priority: "الأولوية", request_status: "حالة الطلب",
   requested_at: "تاريخ الطلب", work_order_number: "رقم أمر العمل", work_type: "نوع العمل",
-  status: "الحالة", item_code: "رمز الصنف", quantity: "الكمية", minimum_quantity: "حد إعادة الطلب",
+  status: "الحالة", work_order_id: "معرّف أمر العمل", inventory_item_id: "معرّف الصنف", quantity_used: "الكمية المستخدمة", created_at: "تاريخ الإنشاء", item_code: "رمز الصنف", quantity: "الكمية", minimum_quantity: "حد إعادة الطلب",
   unit_cost: "تكلفة الوحدة", contract_number: "رقم العقد", contractor_name: "المقاول",
   contract_status: "حالة العقد", end_date: "تاريخ الانتهاء", full_name_ar: "اسم المستخدم",
   email: "البريد الإلكتروني", role: "الدور", preferred_language: "اللغة", is_active: "نشط",
@@ -78,7 +80,7 @@ export default function App() {
   async function submitCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!profile) return;
     const form = new FormData(event.currentTarget);
-    const data: Record<string, unknown> = Object.fromEntries(form.entries());
+    const data: Record<string, unknown> = Object.fromEntries([...form.entries()].filter(([, value]) => value !== ""));
     setBusy(true); setError(""); setNotice("");
     try {
       if (active === "users") {
@@ -98,6 +100,7 @@ export default function App() {
 
   const canManage = profile?.role === "admin" || profile?.role === "manager";
   const canManageUsers = profile?.role === "admin" || profile?.role === "manager";
+  const canCreateActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active)) || (profile?.role === "technician" && ["maintenance", "work-orders", "work-order-materials"].includes(active));
   const visibleModules = useMemo(() => modules.filter(m => m.key !== "users" || canManageUsers), [canManageUsers]);
 
   if (!token || !profile) return (
@@ -136,10 +139,10 @@ export default function App() {
         <article className="panel"><h3>حالة الاتصال</h3><p>تم تسجيل الدخول بنجاح. يتم تحميل البيانات من واجهة BINA API مباشرة عند فتح كل وحدة.</p><span className="status">الجلسة نشطة</span></article>
       </> : <>
         <div className="toolbar"><p>السجلات: <strong>{rows.length}</strong></p>
-          {(active === "users" || active === "contracts") && canManage && <button onClick={() => setShowCreate(v => !v)}>{showCreate ? "إغلاق النموذج" : active === "users" ? "إضافة مستخدم" : "إضافة عقد"}</button>}
+          {canCreateActive && <button onClick={() => setShowCreate(v => !v)}>{showCreate ? "إغلاق النموذج" : active === "users" ? "إضافة مستخدم" : active === "contracts" ? "إضافة عقد" : "إضافة سجل"}</button>}
           <button className="secondary" onClick={() => loadModule(active as ModuleKey)}>تحديث</button>
         </div>
-        {showCreate && (active === "users" || active === "contracts") && <form className="form-panel" onSubmit={submitCreate}>
+        {showCreate && <form className="form-panel" onSubmit={submitCreate}>
           <h3>{active === "users" ? "مستخدم جديد" : "عقد جديد"}</h3>
           {active === "users" ? <>
             <label>الاسم الكامل<input name="full_name_ar" required minLength={2} /></label>
