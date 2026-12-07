@@ -184,3 +184,16 @@ export async function downloadAttachment(token: string, id: string) {
 export function deleteAttachment(token: string, id: string) {
   return request<void>(`/attachments/${encodeURIComponent(id)}`, token, { method: "DELETE" });
 }
+
+
+export async function exportModuleCsv(token: string, resource: string) {
+  const response = await fetch(`${API_URL}/reports/export/${encodeURIComponent(resource)}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "text/csv" },
+  });
+  if (!response.ok) {
+    let message = "تعذر تصدير التقرير";
+    try { const body = await response.json(); message = body.detail ?? message; } catch { /* fallback */ }
+    throw new Error(message);
+  }
+  return response.blob();
+}
