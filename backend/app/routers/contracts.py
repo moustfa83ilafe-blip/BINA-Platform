@@ -46,8 +46,12 @@ def update_contract(contract_id: UUID, data: ContractUpdate, db: Session = Depen
         raise HTTPException(status_code=422, detail="Contract end date cannot precede start date")
     for key, value in changes.items():
         setattr(contract, key, value)
-    db.commit()
-    db.refresh(contract)
+    try:
+        db.commit()
+        db.refresh(contract)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Contract number already exists in this organization")
     return contract
 
 @router.delete("/{contract_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -56,5 +60,9 @@ def delete_contract(contract_id: UUID, db: Session = Depends(get_db), user: User
     if contract is None:
         raise HTTPException(status_code=404, detail="Contract not found")
     db.delete(contract)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="This contract is referenced by other records and cannot be deleted")
     return None
