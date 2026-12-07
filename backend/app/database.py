@@ -1,24 +1,16 @@
-
-import os
-
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-# ==========================================
-# BINA DATABASE CONFIGURATION
-# PostgreSQL + SQLAlchemy
-# ==========================================
+from app.config import settings
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+
+DATABASE_URL = settings.database_url
 
 if not DATABASE_URL:
     raise RuntimeError(
         "DATABASE_URL environment variable is not configured"
     )
 
-# ==========================================
-# DATABASE ENGINE
-# ==========================================
 
 engine = create_engine(
     DATABASE_URL,
@@ -28,9 +20,6 @@ engine = create_engine(
     }
 )
 
-# ==========================================
-# DATABASE SESSION
-# ==========================================
 
 SessionLocal = sessionmaker(
     autocommit=False,
@@ -38,18 +27,13 @@ SessionLocal = sessionmaker(
     bind=engine
 )
 
-# ==========================================
-# BASE MODEL
-# ==========================================
 
 Base = declarative_base()
 
-# ==========================================
-# DATABASE DEPENDENCY
-# ==========================================
 
 def get_db():
     db = SessionLocal()
+
     try:
         yield db
     finally:
