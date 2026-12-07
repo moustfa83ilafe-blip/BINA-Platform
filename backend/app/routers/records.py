@@ -95,7 +95,7 @@ def replace_record(
             )
             notify_roles(
                 db, user.organization_id, {"admin", "manager"},
-                exclude_user_id=user.id,
+                exclude_user_ids=set(recipient_ids) | {user.id},
                 title_ar="تحديث حالة أمر العمل",
                 message=f"تغيرت حالة أمر العمل رقم {record.work_order_number} إلى: {record.status}",
                 notification_type="work_order_status",
