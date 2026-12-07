@@ -97,6 +97,18 @@ def test_technician_can_update_progress_but_cannot_reassign_or_delete_work_order
         })
         assert login.status_code == 200
         headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        creation_attempt = client.post(
+            "/api/v1/work-orders/",
+            headers=headers,
+            json={
+                "organization_id": str(organization_id),
+                "building_id": str(building_id),
+                "work_order_number": f"TECH-CREATE-{suffix}",
+                "title_ar": "محاولة فني لإنشاء أمر عمل",
+                "work_type": "inspection",
+            },
+        )
+        assert creation_attempt.status_code == 403
         base = f"/api/v1/records/work-orders/{work_order_id}"
 
         progress = client.put(base, headers=headers, json={"status": "in_progress"})
