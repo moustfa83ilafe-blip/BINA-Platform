@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { createContract, createModule, createUser, deleteModule, getModuleData, getProfile, login, ModuleKey, Profile, updateContract, updateModule, updateUser } from "./api";
+import { createContract, createModule, createUser, deleteModule, getDashboardSummary, getModuleData, getProfile, login, ModuleKey, Profile, DashboardSummary, updateContract, updateModule, updateUser } from "./api";
 
 const modules: { key: ModuleKey; label: string; icon: string }[] = [
   { key: "buildings", label: "المباني", icon: "▦" },
@@ -125,6 +125,8 @@ export default function App() {
   const [showCreate, setShowCreate] = useState(false);
   const [editingRow, setEditingRow] = useState<Record<string, unknown> | null>(null);
   const [notice, setNotice] = useState("");
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -132,6 +134,17 @@ export default function App() {
       sessionStorage.removeItem("bina_token"); setToken(""); setProfile(null);
     });
   }, [token]);
+
+  useEffect(() => {
+    if (!token || !profile) return;
+    let activeRequest = true;
+    setSummaryLoading(true);
+    getDashboardSummary(token)
+      .then(data => { if (activeRequest) setSummary(data); })
+      .catch(e => { if (activeRequest) setError(e instanceof Error ? e.message : "تعذر تحميل مؤشرات لوحة التحكم"); })
+      .finally(() => { if (activeRequest) setSummaryLoading(false); });
+    return () => { activeRequest = false; };
+  }, [token, profile?.id]);
 
   async function loadModule(key: ModuleKey, currentToken = token, currentProfile = profile) {
     if (!currentProfile) return;
@@ -259,7 +272,22 @@ export default function App() {
       {error && <div className="alert error" role="alert">{error}</div>}
       {notice && <div className="alert success" role="status">{notice}</div>}
       {active === "dashboard" ? <>
-        <div className="welcome"><h2>مرحباً، {profile.full_name_ar}</h2><p>اختر إحدى وحدات المنصة من القائمة لعرض بيانات مؤسستك.</p></div>
+        <div className="welcome"><h2>مرحباً، {profile.full_name_ar}</h2><p>ملخص تشغيلي مباشر لبيانات مؤسستك.</p></div>
+        {summaryLoading && <div className="empty">جارٍ تحميل المؤشرات التشغيلية...</div>}
+        {summary && <div className="summary-grid">
+          {[
+            ["المباني", summary.buildings, "▦"],
+            ["المساحات", summary.spaces, "⌂"],
+            ["الأصول", summary.assets, "⚙"],
+            ["المستخدمون النشطون", summary.users, "♙"],
+            ["طلبات الصيانة المفتوحة", summary.open_maintenance, "🔧"],
+            ["أوامر العمل النشطة", summary.active_work_orders, "▤"],
+            ["أصناف منخفضة المخزون", summary.low_stock_items, "▣"],
+            ["عقود تنتهي خلال 30 يوماً", summary.contracts_expiring, "▧"],
+          ].map(([label, value, icon]) => <article className="summary-card" key={String(label)}>
+            <span>{icon}</span><small>{label}</small><strong>{Number(value).toLocaleString("ar")}</strong>
+          </article>)}
+        </div>}
         <div className="module-grid">{visibleModules.map(m => <button key={m.key} className="module-card" onClick={() => loadModule(m.key)}><span>{m.icon}</span><strong>{m.label}</strong><small>فتح الوحدة ←</small></button>)}</div>
         <article className="panel"><h3>حالة الاتصال</h3><p>تم تسجيل الدخول بنجاح. يتم تحميل البيانات من واجهة BINA API مباشرة عند فتح كل وحدة.</p><span className="status">الجلسة نشطة</span></article>
       </> : <>
@@ -327,7 +355,7 @@ export default function App() {
           <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers)) && <th>إجراءات</th>}</tr></thead><tbody>
             {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{row[c] === null || row[c] === undefined ? "—" : typeof row[c] === "boolean" ? (row[c] ? "نعم" : "لا") : String(row[c])}</td>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers)) && <td className="row-actions">
               {active === "users" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleUser(row)}>{row.is_active ? "تعطيل" : "تفعيل"}</button></> :
-                active === "contracts" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? "إعادة فتح" : "إغلاق العقد"}</button></> :
+                active === "contracts" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? "إعادة فتح" : "إغلاق العقد"}</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></> :
                 <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></>}
             </td>}</tr>)}
           </tbody></table></div>}
