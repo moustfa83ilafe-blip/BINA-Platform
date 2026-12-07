@@ -39,6 +39,15 @@ def test_maintenance_reads_are_scoped_to_authenticated_tenant():
                 preferred_language="ar",
                 is_active=True,
             )
+            second_manager = User(
+                organization_id=second.id,
+                full_name_ar="مدير المؤسسة الثانية",
+                email=f"maintenance-b-{suffix}@example.com",
+                password_hash=hash_password("maintenance-tenant-password"),
+                role="manager",
+                preferred_language="ar",
+                is_active=True,
+            )
             first_building = Building(
                 organization_id=first.id,
                 building_code=f"MA-{suffix}",
@@ -51,7 +60,7 @@ def test_maintenance_reads_are_scoped_to_authenticated_tenant():
                 name_ar="مبنى المؤسسة الثانية",
                 number_of_floors=1,
             )
-            db.add_all([manager, first_building, second_building])
+            db.add_all([manager, second_manager, first_building, second_building])
             db.flush()
 
             own_request = MaintenanceRequest(
@@ -66,7 +75,7 @@ def test_maintenance_reads_are_scoped_to_authenticated_tenant():
             foreign_request = MaintenanceRequest(
                 organization_id=second.id,
                 building_id=second_building.id,
-                requester_id=manager.id,
+                requester_id=second_manager.id,
                 request_number=f"MB-REQ-{suffix}",
                 title_ar="طلب المؤسسة الثانية",
                 priority="normal",
