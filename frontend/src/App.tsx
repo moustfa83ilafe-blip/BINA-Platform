@@ -85,19 +85,21 @@ export default function App() {
     try {
       if (active === "users") {
         await createUser(token, data);
-        setNotice("تم إنشاء المستخدم بنجاح.");
+
       } else if (active === "contracts") {
         if (data.contract_value) data.contract_value = Number(data.contract_value);
         await createContract(token, data);
-        setNotice("تم إنشاء العقد بنجاح.");
+
       } else {
         if (active !== "spaces") data.organization_id = profile.organization_id;
         if (active === "maintenance") data.requester_id = profile.id;
         await createModule(token, profile.organization_id, active as ModuleKey, data);
-        setNotice("تم إنشاء السجل بنجاح.");
+
       }
+      const successMessage = active === "users" ? "تم إنشاء المستخدم بنجاح." : active === "contracts" ? "تم إنشاء العقد بنجاح." : "تم إنشاء السجل بنجاح.";
       setShowCreate(false);
       await loadModule(active as ModuleKey);
+      setNotice(successMessage);
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ البيانات"); }
     finally { setBusy(false); }
   }
