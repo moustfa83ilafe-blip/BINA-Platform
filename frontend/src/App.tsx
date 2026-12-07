@@ -1,5 +1,5 @@
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
-import { createContract, createModule, createUser, deleteModule, getDashboardSummary, getModuleData, getProfile, login, ModuleKey, Profile, DashboardSummary, updateContract, updateModule, updateUser, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, NotificationItem, AttachmentItem, getAttachments, uploadAttachment, downloadAttachment, deleteAttachment } from "./api";
+import { createContract, createModule, createUser, deleteModule, getDashboardSummary, getModuleData, getProfile, login, ModuleKey, Profile, DashboardSummary, updateContract, updateModule, updateUser, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, NotificationItem, AttachmentItem, getAttachments, uploadAttachment, downloadAttachment, deleteAttachment, exportModuleCsv } from "./api";
 
 const modules: { key: ModuleKey; label: string; icon: string }[] = [
   { key: "buildings", label: "المباني", icon: "▦" },
@@ -180,7 +180,7 @@ export default function App() {
     catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديد الإشعارات كمقروءة"); }
   }
 
-  async function openAttachments(row: Record<string, unknown>) {
+  async function exportCurrentModule() {\n    if (active === "dashboard") return;\n    setBusy(true); setError("");\n    try {\n      const blob = await exportModuleCsv(token, active);\n      const url = URL.createObjectURL(blob); const link = document.createElement("a");\n      link.href = url; link.download = `bina-${active}.csv`; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);\n      setNotice("تم تجهيز ملف CSV للتنزيل.");\n    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تصدير التقرير"); }\n    finally { setBusy(false); }\n  }\n\n  async function openAttachments(row: Record<string, unknown>) {
     if (!row.id) return;
     const typeMap: Record<string, string> = { buildings: "building", assets: "asset", maintenance: "maintenance", "work-orders": "work_order" };
     const type = typeMap[active];
@@ -367,7 +367,7 @@ export default function App() {
       </> : <>
         <div className="toolbar"><p>السجلات: <strong>{rows.length}</strong></p>
           {canCreateActive && <button onClick={() => setShowCreate(v => !v)}>{showCreate ? "إغلاق النموذج" : active === "users" ? "إضافة مستخدم" : active === "contracts" ? "إضافة عقد" : "إضافة سجل"}</button>}
-          <button className="secondary" onClick={() => loadModule(active as ModuleKey)}>تحديث</button>
+          <button className="secondary" onClick={() => loadModule(active as ModuleKey)}>تحديث</button>\n          <button className="secondary" onClick={exportCurrentModule} disabled={busy}>تصدير CSV</button>
         </div>
         {showCreate && <form className="form-panel" onSubmit={submitCreate}>
           <h3>{editingRow ? "تعديل السجل" : active === "users" ? "مستخدم جديد" : active === "contracts" ? "عقد جديد" : "سجل جديد"}</h3>
