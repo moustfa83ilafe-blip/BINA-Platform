@@ -10,19 +10,19 @@ Integrated Facility Management Platform for organizations, buildings, spaces, as
 - Local orchestration: Docker Compose
 
 ## Quick start
-1. Copy `.env.example` to `.env` and set a unique `JWT_SECRET_KEY` and database password.
-2. Run `docker compose up --build` from the repository root.
-3. API docs: http://localhost:8000/docs
-4. Frontend: http://localhost:5173
+1. Copy `.env.example` to `.env`; set a unique `JWT_SECRET_KEY` and database password.
+2. Keep `ALLOW_PUBLIC_REGISTRATION=true` only while creating the first tenant administrator; set it to `false` afterwards.
+3. Run `docker compose up --build` from the repository root.
+4. API docs: http://localhost:8000/docs; frontend: http://localhost:5173.
 
-The first organization administrator can be bootstrapped with `POST /api/v1/auth/register`; sign in with `POST /api/v1/auth/login`, then use the bearer token with `GET /api/v1/auth/me`.
+Register the initial tenant with `POST /api/v1/auth/register`. Sign in with organization code, email and password at `POST /api/v1/auth/login`; use the returned bearer token with `GET /api/v1/auth/me`.
 
 ## Backend tests
 `cd backend && pip install -r requirements.txt && PYTHONPATH=. DATABASE_URL=sqlite:///./test.db JWT_SECRET_KEY=local-test-secret pytest -q`
 
-## Important deployment notes
-- Never use the example JWT or database secrets in production.
+## Security and deployment
+- Never use example secrets in production; production startup rejects the placeholder JWT secret.
 - Restrict `CORS_ORIGINS` to trusted frontend origins.
-- Apply reviewed Alembic migrations before deploying schema changes.
-- The API now requires authentication for business routes and applies organization scoping to ORM reads and writes. Individual role policies still need to be assigned to each business action before production deployment.
-- Public administrator registration is intended only for initial tenant bootstrap; disable or protect it after provisioning in a production environment.
+- Business routes require an active JWT identity. ORM reads and writes are scoped to the authenticated organization; organization provisioning is limited to the onboarding route.
+- Baseline write policies: admins/managers manage all tenant records; engineers manage facilities, assets, maintenance, work orders, inventory and contracts; technicians manage maintenance requests, work orders and materials; staff/viewers are read-only.
+- Review and apply Alembic migrations before deployment. Validate policies against the final business workflow before production launch.

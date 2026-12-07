@@ -1,12 +1,19 @@
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from app.config import settings
+from app.database import AuthorizationError
 from app.dependencies import get_current_user
 from app.routers import assets, auth, buildings, inventory, maintenance, organizations, spaces, work_order_materials, work_orders
 
 app = FastAPI(title=settings.app_name, description="Integrated Facility Management Platform API", version=settings.app_version)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
+
+@app.exception_handler(AuthorizationError)
+async def authorization_error_handler(request: Request, exc: AuthorizationError):
+    return JSONResponse(status_code=403, content={"detail": str(exc)})
+
 API_PREFIX = "/api/v1"
 app.include_router(auth.router, prefix=API_PREFIX)
 protected = [Depends(get_current_user)]
