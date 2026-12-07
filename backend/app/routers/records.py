@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.notification_service import notify_roles, notify_users
 from app.dependencies import get_current_user
 from app.models import (
     Asset, Building, BuildingSpace, Contract, InventoryItem,
@@ -57,6 +58,8 @@ def replace_record(
     record = get_owned_record(db, model, record_id, user.organization_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Record not found")
+    previous_status = getattr(record, "status", None)
+    previous_assignee = getattr(record, "assigned_to", None)
     try:
         validated = schema.model_validate(payload)
     except ValidationError as exc:
@@ -67,6 +70,36 @@ def replace_record(
         raise HTTPException(status_code=403, detail="Cross-organization updates are not allowed")
     for key, value in values.items():
         setattr(record, key, value)
+    if isinstance(record, WorkOrder):
+        if record.assigned_to is not None and record.assigned_to != previous_assignee:
+            notify_users(
+                db, user.organization_id, [record.assigned_to],
+                title_ar="تم إسناد أمر عمل إليك",
+                message=f"تم إسناد أمر العمل رقم {record.work_order_number}: {record.title_ar}",
+                notification_type="work_order_assigned",
+            )
+        if record.status != previous_status:
+            recipient_ids = []
+            if record.request_id is not None:
+                source_request = db.query(MaintenanceRequest).filter(
+                    MaintenanceRequest.id == record.request_id,
+                    MaintenanceRequest.organization_id == user.organization_id,
+                ).first()
+                if source_request is not None:
+                    recipient_ids.append(source_request.requester_id)
+            notify_users(
+                db, user.organization_id, recipient_ids,
+                title_ar="تحديث حالة أمر العمل",
+                message=f"تغيرت حالة أمر العمل رقم {record.work_order_number} إلى: {record.status}",
+                notification_type="work_order_status",
+            )
+            notify_roles(
+                db, user.organization_id, {"admin", "manager"},
+                exclude_user_id=user.id,
+                title_ar="تحديث حالة أمر العمل",
+                message=f"تغيرت حالة أمر العمل رقم {record.work_order_number} إلى: {record.status}",
+                notification_type="work_order_status",
+            )
     try:
         db.commit()
         db.refresh(record)
