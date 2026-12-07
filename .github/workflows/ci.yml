@@ -29,6 +29,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r backend/requirements.txt
+      - name: Compile backend modules, migrations and operator scripts
+        run: python -m compileall -q backend/app backend/migrations backend/scripts
       - name: Apply database migrations
         working-directory: backend
         env:
