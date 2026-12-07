@@ -98,3 +98,61 @@ def test_notification_inbox_is_private_and_supports_read_actions():
                 db.query(User).filter(User.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(Organization).filter(Organization.id == organization_id).delete(synchronize_session=False)
                 db.commit()
+
+
+def test_system_notifications_are_created_only_for_active_tenant_roles():
+    from app.notification_service import notify_roles
+
+    suffix = uuid4().hex[:10]
+    with SessionLocal() as db:
+        organization = Organization(
+            code=f"SYSNOT-{suffix}", name_ar="اختبار إشعارات النظام",
+            organization_type="test", is_active=True,
+        )
+        db.add(organization)
+        db.flush()
+        admin = User(
+            organization_id=organization.id, full_name_ar="مدير",
+            email=f"admin-{suffix}@example.com",
+            password_hash=hash_password("notification-test-password"),
+            role="admin", preferred_language="ar", is_active=True,
+        )
+        engineer = User(
+            organization_id=organization.id, full_name_ar="مهندس",
+            email=f"engineer-{suffix}@example.com",
+            password_hash=hash_password("notification-test-password"),
+            role="engineer", preferred_language="ar", is_active=True,
+        )
+        staff = User(
+            organization_id=organization.id, full_name_ar="موظف",
+            email=f"staff-{suffix}@example.com",
+            password_hash=hash_password("notification-test-password"),
+            role="staff", preferred_language="ar", is_active=True,
+        )
+        db.add_all([admin, engineer, staff])
+        db.flush()
+        db.info.update(
+            organization_id=organization.id,
+            user_id=staff.id,
+            user_role="staff",
+        )
+        created = notify_roles(
+            db, organization.id, {"admin", "engineer"},
+            title_ar="طلب صيانة جديد",
+            message="تم تسجيل طلب جديد",
+            notification_type="maintenance_created",
+        )
+        assert created == 2
+        db.commit()
+        delivered = db.query(Notification).filter(
+            Notification.organization_id == organization.id,
+            Notification.notification_type == "maintenance_created",
+        ).all()
+        assert {item.user_id for item in delivered} == {admin.id, engineer.id}
+        assert all(item.is_read is False for item in delivered)
+        db.info.clear()
+        db.query(Notification).filter(Notification.organization_id == organization.id).delete(synchronize_session=False)
+        db.query(AuditLog).filter(AuditLog.organization_id == organization.id).delete(synchronize_session=False)
+        db.query(User).filter(User.organization_id == organization.id).delete(synchronize_session=False)
+        db.query(Organization).filter(Organization.id == organization.id).delete(synchronize_session=False)
+        db.commit()
