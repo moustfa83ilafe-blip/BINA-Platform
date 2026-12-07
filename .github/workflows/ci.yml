@@ -91,4 +91,4 @@ jobs:
           curl -fsS http://localhost:5173/ >/dev/null
           curl -fsSI http://localhost:5173/ | grep -qi "content-security-policy"
           test "$(docker compose exec -T api id -u | tr -d "\\r")" = "10001"
-          docker compose down -v
+          docker compose -f docker-compose.yml -f docker-compose.production.yml down -v
