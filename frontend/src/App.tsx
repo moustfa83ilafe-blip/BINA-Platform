@@ -10,6 +10,7 @@ const modules: { key: ModuleKey; label: string; icon: string }[] = [
   { key: "inventory", label: "المخزون", icon: "▣" },
   { key: "contracts", label: "العقود", icon: "▧" },
   { key: "work-order-materials", label: "مواد أوامر العمل", icon: "▣" },
+  { key: "audit-logs", label: "سجل التدقيق", icon: "◷" },
   { key: "users", label: "المستخدمون", icon: "♙" },
 ];
 
@@ -20,6 +21,7 @@ const titles: Record<ModuleKey, string[]> = {
   maintenance: ["request_number", "title_ar", "priority", "request_status", "requested_at"],
   "work-orders": ["work_order_number", "title_ar", "work_type", "priority", "status"],
   "work-order-materials": ["work_order_id", "inventory_item_id", "quantity_used", "unit_cost", "created_at"],
+  "audit-logs": ["action", "entity_type", "entity_id", "user_id", "created_at"],
   inventory: ["item_code", "name_ar", "quantity", "minimum_quantity", "unit_cost"],
   contracts: ["contract_number", "title_ar", "contractor_name", "contract_status", "end_date"],
   users: ["full_name_ar", "email", "role", "preferred_language", "is_active"],
@@ -32,7 +34,7 @@ const labels: Record<string, string> = {
   asset_status: "حالة الأصل", criticality: "الأهمية", request_number: "رقم الطلب",
   title_ar: "العنوان", priority: "الأولوية", request_status: "حالة الطلب",
   requested_at: "تاريخ الطلب", work_order_number: "رقم أمر العمل", work_type: "نوع العمل",
-  status: "الحالة", work_order_id: "معرّف أمر العمل", inventory_item_id: "معرّف الصنف", quantity_used: "الكمية المستخدمة", created_at: "تاريخ الإنشاء", item_code: "رمز الصنف", quantity: "الكمية", minimum_quantity: "حد إعادة الطلب",
+  status: "الحالة", action: "العملية", entity_type: "نوع السجل", entity_id: "معرّف السجل", user_id: "معرّف المستخدم", work_order_id: "معرّف أمر العمل", inventory_item_id: "معرّف الصنف", quantity_used: "الكمية المستخدمة", created_at: "تاريخ الإنشاء", item_code: "رمز الصنف", quantity: "الكمية", minimum_quantity: "حد إعادة الطلب",
   unit_cost: "تكلفة الوحدة", contract_number: "رقم العقد", contractor_name: "المقاول",
   contract_status: "حالة العقد", end_date: "تاريخ الانتهاء", full_name_ar: "اسم المستخدم",
   email: "البريد الإلكتروني", role: "الدور", preferred_language: "اللغة", is_active: "نشط",
