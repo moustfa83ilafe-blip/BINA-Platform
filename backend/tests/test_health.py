@@ -191,7 +191,7 @@ def test_updated_at_trigger_refreshes_building_timestamp():
 def test_api_tenant_scope_ignores_foreign_organization_filter_and_blocks_foreign_create():
     suffix = uuid.uuid4().hex[:10]
     first = second = user = own = foreign = None
-    first_id = second_id = None
+    first_id = second_id = foreign_building_id = None
     try:
         with SessionLocal() as db:
             first = Organization(code=f"API-A-{suffix}", name_ar="المؤسسة الأولى", organization_type="test")
@@ -224,6 +224,7 @@ def test_api_tenant_scope_ignores_foreign_organization_filter_and_blocks_foreign
             db.add_all([own, foreign])
             db.commit()
             first_id, second_id = first.id, second.id
+            foreign_building_id = foreign.id
 
         login = client.post("/api/v1/auth/login", json={
             "organization_code": f"API-A-{suffix}",
@@ -248,6 +249,13 @@ def test_api_tenant_scope_ignores_foreign_organization_filter_and_blocks_foreign
         )
         assert foreign_response.status_code == 200
         assert foreign_response.json() == []
+
+        foreign_detail = client.get(
+            f"/api/v1/buildings/{foreign_building_id}",
+            params={"organization_id": str(second_id)},
+            headers=headers,
+        )
+        assert foreign_detail.status_code == 404
 
         foreign_create = client.post(
             "/api/v1/buildings/",
