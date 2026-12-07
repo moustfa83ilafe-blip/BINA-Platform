@@ -36,7 +36,7 @@ if settings.environment.lower() == "production":
     if database.get_backend_name() != "postgresql":
         raise RuntimeError("Production requires PostgreSQL")
     database_password = database.password or ""
-    if len(database_password) < 24 or database_password.lower() in {"bina", "password", "postgres", "changeme"}:
+    if len(database_password) < 24 or database_password.lower() in {"bina", "password", "postgres", "changeme", "change_me_use_a_unique_random_password"}:
         raise RuntimeError("Production requires a unique PostgreSQL password of at least 24 characters")
     if settings.allow_public_registration:
         raise RuntimeError("Public registration must remain disabled in production")
