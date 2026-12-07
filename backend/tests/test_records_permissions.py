@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.database import SessionLocal
 from app.main import app
-from app.models import AuditLog, Building, Organization, User, WorkOrder
+from app.models import AuditLog, Building, Notification, Organization, User, WorkOrder
 from app.security import hash_password
 
 client = TestClient(app)
@@ -14,6 +14,7 @@ def test_technician_can_update_progress_but_cannot_reassign_or_delete_work_order
     suffix = uuid4().hex[:10]
     organization_id = None
     work_order_id = None
+    other_work_order_id = None
     try:
         with SessionLocal() as db:
             organization = Organization(
@@ -40,7 +41,7 @@ def test_technician_can_update_progress_but_cannot_reassign_or_delete_work_order
                 preferred_language="ar",
                 is_active=True,
             )
-            db.add_all([technician, other_technician])
+            manager = User(\n                organization_id=organization.id,\n                full_name_ar="مدير الاختبار",\n                email=f"manager-{suffix}@example.com",\n                password_hash=hash_password("role-test-password"),\n                role="manager",\n                preferred_language="ar",\n                is_active=True,\n            )\n            db.add_all([technician, other_technician, manager])
             db.flush()
             building = Building(
                 organization_id=organization.id,
@@ -60,9 +61,21 @@ def test_technician_can_update_progress_but_cannot_reassign_or_delete_work_order
                 status="pending",
             )
             db.add(work_order)
+            db.flush()
+            other_work_order = WorkOrder(
+                organization_id=organization.id,
+                building_id=building.id,
+                work_order_number=f"ROLE-WO-OTHER-{suffix}",
+                title_ar="أمر عمل مسند لفني آخر",
+                work_type="inspection",
+                assigned_to=other_technician.id,
+                status="pending",
+            )
+            db.add(other_work_order)
             db.commit()
             organization_id = organization.id
             work_order_id = work_order.id
+            other_work_order_id = other_work_order.id
             technician_id = technician.id
             other_technician_id = other_technician.id
             building_id = building.id
@@ -86,14 +99,32 @@ def test_technician_can_update_progress_but_cannot_reassign_or_delete_work_order
         reassignment = client.put(base, headers=headers, json={"assigned_to": str(other_technician_id)})
         assert reassignment.status_code == 403
 
+        other_order_update = client.put(
+            f"/api/v1/records/work-orders/{other_work_order_id}",
+            headers=headers, json={"status": "in_progress"},
+        )
+        assert other_order_update.status_code == 403
+
+        with SessionLocal() as db:
+            manager = db.query(User).filter(
+                User.organization_id == organization_id, User.role == "manager"
+            ).one()
+            notices = db.query(Notification).filter(
+                Notification.organization_id == organization_id,
+                Notification.user_id == manager.id,
+                Notification.notification_type == "work_order_status",
+            ).all()
+            assert len(notices) == 1
+
         deletion = client.delete(base, headers=headers)
         assert deletion.status_code == 403
     finally:
         if organization_id:
             with SessionLocal() as db:
                 db.query(AuditLog).filter(AuditLog.organization_id == organization_id).delete(synchronize_session=False)
+                db.query(Notification).filter(Notification.organization_id == organization_id).delete(synchronize_session=False)
                 if work_order_id:
-                    db.query(WorkOrder).filter(WorkOrder.id == work_order_id).delete(synchronize_session=False)
+                    db.query(WorkOrder).filter(WorkOrder.id.in_([work_order_id, other_work_order_id])).delete(synchronize_session=False)
                 db.query(Building).filter(Building.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(User).filter(User.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(Organization).filter(Organization.id == organization_id).delete(synchronize_session=False)
