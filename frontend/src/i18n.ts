@@ -824,7 +824,18 @@ const translations: Record<string, { en: string; fr: string }> = {
   "تنزيل": {
     "en": "Download",
     "fr": "Télécharger"
-  }
+  },
+
+  "مرحباً،": { "en": "Hello,", "fr": "Bonjour," },
+  "معرّف المبنى": { "en": "Building ID", "fr": "ID du bâtiment" },
+  "معرّف المساحة": { "en": "Space ID", "fr": "ID de l’espace" },
+  "الشركة المصنعة": { "en": "Manufacturer", "fr": "Fabricant" },
+  "رقم الهاتف": { "en": "Phone Number", "fr": "Téléphone" },
+  "تاريخ البداية": { "en": "Start Date", "fr": "Date de début" },
+  "قيمة العقد": { "en": "Contract Value", "fr": "Valeur du contrat" },
+  "بداية التنفيذ الفعلية": { "en": "Actual Start", "fr": "Début réel" },
+  "نهاية التنفيذ الفعلية": { "en": "Actual End", "fr": "Fin réelle" }
+
 };
 
 const codeTranslations: Record<string, { ar: string; en: string; fr: string }> = {
