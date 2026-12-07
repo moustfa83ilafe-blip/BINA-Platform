@@ -31,6 +31,24 @@ These documents distinguish implemented features from planned integrations and p
 
 Sign in with the organization code, administrator email and password. Public registration remains disabled by default.
 
+## Provisioning additional organizations
+
+Additional tenants are created only by a trusted server operator; there is no public tenant-signup endpoint or self-service billing in this release. After the initial administrator bootstrap, set the following variables in the trusted VPS shell (do not commit them or paste passwords into chat):
+
+```bash
+export PROVISION_ORG_CODE="NEW-ORG-CODE"
+export PROVISION_ORG_NAME_AR="اسم المؤسسة"
+export PROVISION_ORG_TYPE="facility_owner"
+export PROVISION_ADMIN_NAME_AR="اسم مدير المؤسسة"
+export PROVISION_ADMIN_EMAIL="admin@example.com"
+export PROVISION_ADMIN_PASSWORD="USE_A_UNIQUE_PASSWORD_OF_AT_LEAST_14_CHARACTERS"
+export PROVISION_ADMIN_LANGUAGE="ar"
+docker compose run --rm api python scripts/provision_organization.py
+unset PROVISION_ADMIN_PASSWORD PROVISION_ADMIN_EMAIL
+```
+
+Optional variables: `PROVISION_ORG_NAME_EN`, `PROVISION_ORG_NAME_FR`, `PROVISION_ADMIN_NAME_EN`, and `PROVISION_ADMIN_NAME_FR`. The command rejects duplicate organization codes and weak initial passwords. Store the initial password securely and require the administrator to change it through an approved account-management process.
+
 ## Implemented application areas
 - Authentication and current-user profile
 - Organization-scoped buildings, spaces and assets
@@ -60,7 +78,7 @@ PYTHONPATH=. DATABASE_URL=postgresql+psycopg://bina:bina@localhost:5432/bina JWT
 - Restrict `CORS_ORIGINS` to trusted frontend origins.
 - Keep public registration disabled. The bootstrap utility is only for an empty database.
 - The API is reachable through the Nginx reverse proxy; API and PostgreSQL host ports remain unpublished by default. Business API requests require an active JWT identity. ORM reads and writes are scoped to the authenticated organization.
-- Baseline write policies: admins/managers manage tenant records; engineers manage facilities, assets, maintenance, work orders and inventory; technicians can update execution progress only on work orders assigned to them and record materials only for those orders; staff/viewers are read-only except for future approved request-submission workflows.
+- Baseline write policies: admins/managers manage tenant records; engineers manage facilities, assets, maintenance, work orders and inventory; technicians cannot create work orders and can update execution progress, record materials, and upload/delete their own attachments only for work orders assigned to them. Staff/viewers are read-only except for future approved request-submission workflows.
 - The role matrix and tenant isolation need further integration/security review before production deployment.
 - Uploaded files are stored in the dedicated `bina_private_uploads` Docker volume, outside the public web root. Back up this volume together with PostgreSQL and test restoring both; metadata without its file volume is incomplete.
 - Back up PostgreSQL regularly and test restoration before live use. The coordinated backup script briefly pauses public web traffic so the database dump and private-file archive represent the same operational snapshot.
