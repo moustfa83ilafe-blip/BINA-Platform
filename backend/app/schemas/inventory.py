@@ -1,27 +1,64 @@
 
 from uuid import UUID
 from decimal import Decimal
+from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
 class InventoryItemCreate(BaseModel):
-    item_code: str = Field(min_length=1, max_length=50)
-    name_ar: str = Field(min_length=1, max_length=200)
+    organization_id: UUID
 
-    name_en: Optional[str] = None
-    name_fr: Optional[str] = None
+    item_code: str = Field(
+        min_length=1,
+        max_length=80
+    )
 
-    category: Optional[str] = None
-    unit: str = "piece"
+    name_ar: str = Field(
+        min_length=1,
+        max_length=200
+    )
 
-    quantity: Decimal = Field(default=0, ge=0)
-    minimum_quantity: Decimal = Field(default=0, ge=0)
-    unit_cost: Decimal = Field(default=0, ge=0)
+    name_en: Optional[str] = Field(
+        default=None,
+        max_length=200
+    )
+
+    name_fr: Optional[str] = Field(
+        default=None,
+        max_length=200
+    )
+
+    category: Optional[str] = Field(
+        default=None,
+        max_length=100
+    )
+
+    unit: Optional[str] = Field(
+        default="piece",
+        max_length=30
+    )
+
+    quantity: Decimal = Field(
+        default=Decimal("0"),
+        ge=0
+    )
+
+    minimum_quantity: Decimal = Field(
+        default=Decimal("0"),
+        ge=0
+    )
+
+    unit_cost: Decimal = Field(
+        default=Decimal("0"),
+        ge=0
+    )
 
 
 class InventoryItemResponse(InventoryItemCreate):
     id: UUID
+    created_at: datetime
+    updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
