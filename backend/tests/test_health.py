@@ -34,6 +34,7 @@ def test_initial_migration_created_core_tables():
 
 def test_user_management_and_record_mutations_require_authentication():
     assert client.get("/api/v1/users/").status_code == 401
+    assert client.get("/api/v1/audit-logs/").status_code == 401
     assert client.put("/api/v1/records/buildings/00000000-0000-0000-0000-000000000001", json={}).status_code == 401
 
 def test_tenant_mutations_create_audit_entries():
