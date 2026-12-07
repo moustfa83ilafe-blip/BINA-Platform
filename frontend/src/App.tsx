@@ -330,9 +330,11 @@ export default function App() {
   const canDeleteAttachment = (item: AttachmentItem) => canManageAttachments
     || (technicianCanManageTargetAttachments && item.uploaded_by === profile?.id);
   const canViewAttachmentsActive = ["buildings", "assets", "maintenance", "work-orders"].includes(active);
-  const canCreateActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active)) || (profile?.role === "technician" && ["maintenance", "work-order-materials"].includes(active));
-  const canEditActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active)) || (profile?.role === "technician" && ["maintenance", "work-orders", "work-order-materials"].includes(active));
-  const canDeleteActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active));
+  const managerWritableModules = ["buildings", "spaces", "assets", "maintenance", "work-orders", "inventory", "work-order-materials", "contracts", "users"];
+  const engineerWritableModules = ["buildings", "spaces", "assets", "maintenance", "work-orders", "inventory", "work-order-materials"];
+  const canCreateActive = (canManage && managerWritableModules.includes(active)) || (profile?.role === "engineer" && engineerWritableModules.includes(active)) || (profile?.role === "technician" && ["maintenance", "work-order-materials"].includes(active));
+  const canEditActive = (canManage && managerWritableModules.includes(active)) || (profile?.role === "engineer" && engineerWritableModules.includes(active)) || (profile?.role === "technician" && ["maintenance", "work-orders", "work-order-materials"].includes(active));
+  const canDeleteActive = (canManage && managerWritableModules.filter(module => module !== "users").includes(active)) || (profile?.role === "engineer" && engineerWritableModules.includes(active));
   const visibleModules = useMemo(() => modules.filter(m => !["users", "audit-logs"].includes(m.key) || canManageUsers), [canManageUsers]);
 
   if (!token || !profile) return (
@@ -451,11 +453,11 @@ export default function App() {
         </form>}
         {loading ? <div className="empty">جارٍ تحميل البيانات...</div> : rows.length === 0 ? <div className="empty">لا توجد سجلات لعرضها حالياً.</div> :
           <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <th>إجراءات</th>}</tr></thead><tbody>
-            {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{row[c] === null || row[c] === undefined ? "—" : typeof row[c] === "boolean" ? (row[c] ? "نعم" : "لا") : String(row[c])}</td>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers) || canViewAttachmentsActive) && <td className="row-actions">
+            {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{row[c] === null || row[c] === undefined ? "—" : typeof row[c] === "boolean" ? (row[c] ? "نعم" : "لا") : String(row[c])}</td>)}{((canEditActive && active !== "users") || canDeleteActive || (active === "users" && canManageUsers) || (canViewAttachmentsActive && (profile.role !== "technician" || (active === "work-orders" && String(row.assigned_to) === profile.id)))) && <td className="row-actions">
               {active === "users" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleUser(row)}>{row.is_active ? "تعطيل" : "تفعيل"}</button></> :
                 active === "contracts" ? <><button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button><button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? "إعادة فتح" : "إغلاق العقد"}</button><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></> :
                 (canEditActive || canDeleteActive) ? <>{canEditActive && <button className="secondary-action" onClick={() => startEdit(row)}>تعديل</button>}{canDeleteActive && <button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button>}</> : null}
-              {canViewAttachmentsActive && <button className="secondary-action" onClick={() => openAttachments(row)}>المرفقات</button>}
+              {canViewAttachmentsActive && (profile.role !== "technician" || (active === "work-orders" && String(row.assigned_to) === profile.id)) && <button className="secondary-action" onClick={() => openAttachments(row)}>المرفقات</button>}
             </td>}</tr>)}
           </tbody></table></div>}
         {attachmentTarget && <section className="attachment-panel">
