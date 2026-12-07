@@ -26,7 +26,7 @@ from app.models import (
     WorkOrder,
     WorkOrderMaterial,
 )
-from app.security import hash_password
+from app.security import hash_password, verify_password
 
 
 CONFIRMATION = "CREATE_FICTIONAL_DEMO_DATA"
@@ -126,6 +126,16 @@ def seed_tenant(db, item: dict) -> None:
             "is_active": True,
         },
     )
+    # These three fixed email addresses are reserved exclusively for the
+    # fictional demo tenants. Keep their credentials synchronized with the
+    # hosting secrets whenever this explicitly invoked seed script is rerun.
+    # Never log the password or its hash.
+    password_rotated = False
+    if not verify_password(password, admin.password_hash):
+        admin.password_hash = hash_password(password)
+        password_rotated = not user_created
+    admin.role = "admin"
+    admin.is_active = True
 
     building_code, building_ar, building_en, building_fr = item["building"]
     building, _ = get_or_create(
@@ -288,7 +298,8 @@ def seed_tenant(db, item: dict) -> None:
     )
     print(
         f"Prepared {item['code']}: organization={'created' if org_created else 'existing'}, "
-        f"admin={'created' if user_created else 'existing'}, demo records ready."
+        f"admin={'created' if user_created else ('password synchronized' if password_rotated else 'existing')}, "
+        "demo records ready."
     )
 
 
