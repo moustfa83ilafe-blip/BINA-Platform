@@ -41,7 +41,9 @@ export PROVISION_ORG_NAME_AR="اسم المؤسسة"
 export PROVISION_ORG_TYPE="facility_owner"
 export PROVISION_ADMIN_NAME_AR="اسم مدير المؤسسة"
 export PROVISION_ADMIN_EMAIL="admin@example.com"
-export PROVISION_ADMIN_PASSWORD="USE_A_UNIQUE_PASSWORD_OF_AT_LEAST_14_CHARACTERS"
+read -rsp "Initial administrator password: " PROVISION_ADMIN_PASSWORD
+printf '\\n'
+export PROVISION_ADMIN_PASSWORD
 export PROVISION_ADMIN_LANGUAGE="ar"
 docker compose run --rm \
   -e PROVISION_ORG_CODE -e PROVISION_ORG_NAME_AR -e PROVISION_ORG_TYPE \
