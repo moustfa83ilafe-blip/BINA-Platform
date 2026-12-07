@@ -33,7 +33,9 @@ if settings.environment.lower() == "production":
     if not 1 <= settings.access_token_expire_minutes <= 60:
         raise RuntimeError("Production access tokens must expire within 1 to 60 minutes")
     database = make_url(settings.database_url)
-    if database.get_backend_name() != "postgresql":
+    # SQLAlchemy reports the legacy postgres:// URL scheme as backend "postgres".
+    # database.py normalizes provider URLs to postgresql+psycopg before engine creation.
+    if database.get_backend_name() not in {"postgresql", "postgres"}:
         raise RuntimeError("Production requires PostgreSQL")
     database_password = database.password or ""
     if len(database_password) < 24 or database_password.lower() in {"bina", "password", "postgres", "changeme", "change_me_use_a_unique_random_password"}:

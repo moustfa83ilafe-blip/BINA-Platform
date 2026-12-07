@@ -5,10 +5,20 @@ from app.config import settings
 class AuthorizationError(Exception):
     pass
 
+def normalize_database_url(url: str) -> str:
+    """Use the installed psycopg 3 driver for provider-issued PostgreSQL URLs."""
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
+
+DATABASE_URL = normalize_database_url(settings.database_url)
 connect_args = {}
-if settings.database_url.startswith("postgresql"):
+if DATABASE_URL.startswith("postgresql"):
     connect_args["options"] = "-csearch_path=bina,public"
-engine = create_engine(settings.database_url, pool_pre_ping=True, connect_args=connect_args)
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, connect_args=connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
