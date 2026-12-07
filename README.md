@@ -9,6 +9,7 @@ Integrated Facility Management Platform for organizations, buildings, spaces, as
 - Readiness checklist: [العربية](docs/committee-readiness-checklist-ar.md) · [English](docs/committee-readiness-checklist-en.md) · [Français](docs/committee-readiness-checklist-fr.md)
 
 These documents distinguish implemented features from planned integrations and production deployment prerequisites. Use fictional test data during demonstrations.
+- Trilingual video storyboard and narration: [العربية](docs/demo-video-script-ar.md) · [English](docs/demo-video-script-en.md) · [Français](docs/demo-video-script-fr.md)
 
 ## Current stack
 - API: Python 3.12, FastAPI, SQLAlchemy 2, Alembic
@@ -164,7 +165,6 @@ Keep the database dump and uploads archive from the same backup timestamp togeth
 - [ ] Complete an independent security review and user acceptance test before real operational data is entered.
 
 **Deployment status:** production configuration and runbooks are prepared in the repository, but BINA is not deployed to a live server yet. A real domain, VPS access and a reviewed non-draft release are required to complete the live deployment. Do not put server passwords, private keys or production secrets into GitHub files or chat.
-
 
 ## Temporary demo deployment
 
