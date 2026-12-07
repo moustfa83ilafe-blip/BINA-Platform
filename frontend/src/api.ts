@@ -87,3 +87,11 @@ export function updateModule(token: string, module: ModuleKey, id: string, data:
 export function deleteModule(token: string, module: ModuleKey, id: string) {
   return request<void>(`/records/${module}/${id}`, token, { method: "DELETE" });
 }
+
+export function updateUser(token: string, id: string, data: Record<string, unknown>) {
+  return request(`/users/${id}`, token, { method: "PATCH", body: JSON.stringify(data) });
+}
+
+export function updateContract(token: string, id: string, data: Record<string, unknown>) {
+  return request(`/contracts/${id}`, token, { method: "PATCH", body: JSON.stringify(data) });
+}
