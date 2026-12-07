@@ -15,6 +15,7 @@ class ContractCreate(BaseModel):
     contract_status: str = Field(default="active", max_length=30)
 
 class ContractUpdate(BaseModel):
+    contract_number: str | None = Field(default=None, min_length=1, max_length=80)
     title_ar: str | None = Field(default=None, min_length=1, max_length=250)
     title_en: str | None = Field(default=None, max_length=250)
     title_fr: str | None = Field(default=None, max_length=250)
