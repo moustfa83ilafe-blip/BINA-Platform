@@ -1,5 +1,3 @@
-import os
-from pathlib import Path
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import ValidationError
@@ -236,8 +234,8 @@ def delete_record(
             Attachment.entity_type == entity_type,
             Attachment.entity_id == record_id,
         ).all()
-        upload_dir = Path(os.getenv("BINA_UPLOAD_DIR", "/app/private_uploads"))
-        stored_files = [upload_dir / item.stored_filename for item in attachments]
+        from app.routers.attachments import UPLOAD_DIR
+        stored_files = [UPLOAD_DIR / item.stored_filename for item in attachments]
         for item in attachments:
             db.delete(item)
     db.delete(record)
