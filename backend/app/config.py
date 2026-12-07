@@ -1,4 +1,5 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 class Settings(BaseSettings):
     app_name: str = "BINA Platform"
@@ -27,6 +28,16 @@ if settings.environment.lower() == "production":
     }
     if secret in placeholders or len(secret) < 32:
         raise RuntimeError("Production requires a unique JWT_SECRET_KEY of at least 32 characters")
+    if settings.jwt_algorithm not in {"HS256", "HS384", "HS512"}:
+        raise RuntimeError("Production JWT algorithm must be a supported HMAC algorithm")
+    if not 1 <= settings.access_token_expire_minutes <= 60:
+        raise RuntimeError("Production access tokens must expire within 1 to 60 minutes")
+    database = make_url(settings.database_url)
+    if database.get_backend_name() != "postgresql":
+        raise RuntimeError("Production requires PostgreSQL")
+    database_password = database.password or ""
+    if len(database_password) < 24 or database_password.lower() in {"bina", "password", "postgres", "changeme"}:
+        raise RuntimeError("Production requires a unique PostgreSQL password of at least 24 characters")
     if settings.allow_public_registration:
         raise RuntimeError("Public registration must remain disabled in production")
     if "*" in settings.cors_origin_list:
