@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { createContract, createModule, createUser, deleteModule, getDashboardSummary, getModuleData, getProfile, login, ModuleKey, Profile, DashboardSummary, updateContract, updateModule, updateUser } from "./api";
+import { createContract, createModule, createUser, deleteModule, getDashboardSummary, getModuleData, getProfile, login, ModuleKey, Profile, DashboardSummary, updateContract, updateModule, updateUser, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, NotificationItem } from "./api";
 
 const modules: { key: ModuleKey; label: string; icon: string }[] = [
   { key: "buildings", label: "المباني", icon: "▦" },
@@ -126,7 +126,7 @@ export default function App() {
   const [editingRow, setEditingRow] = useState<Record<string, unknown> | null>(null);
   const [notice, setNotice] = useState("");
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryLoading, setSummaryLoading] = useState(false);\n  const [notifications, setNotifications] = useState<NotificationItem[]>([]);\n  const [unreadCount, setUnreadCount] = useState(0);\n  const [showNotifications, setShowNotifications] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -146,7 +146,7 @@ export default function App() {
     return () => { activeRequest = false; };
   }, [token, profile?.id]);
 
-  async function loadModule(key: ModuleKey, currentToken = token, currentProfile = profile) {
+  async function refreshNotificationCount(currentToken = token) {\n    if (!currentToken) return;\n    try { const result = await getUnreadNotificationCount(currentToken); setUnreadCount(result.unread_count); }\n    catch { /* Keep the workspace usable if notification loading is unavailable. */ }\n  }\n\n  async function openNotifications() {\n    setShowNotifications(value => !value);\n    if (!showNotifications) {\n      try { setNotifications(await getNotifications(token)); await refreshNotificationCount(token); }\n      catch (e) { setError(e instanceof Error ? e.message : "تعذر تحميل الإشعارات"); }\n    }\n  }\n\n  async function readNotification(id: string) {\n    try { await markNotificationRead(token, id); setNotifications(items => items.map(item => item.id === id ? { ...item, is_read: true } : item)); await refreshNotificationCount(); }\n    catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديث الإشعار"); }\n  }\n\n  async function readAllNotifications() {\n    try { await markAllNotificationsRead(token); setNotifications(items => items.map(item => ({ ...item, is_read: true }))); setUnreadCount(0); }\n    catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديد الإشعارات كمقروءة"); }\n  }\n\n  async function loadModule(key: ModuleKey, currentToken = token, currentProfile = profile) {
     if (!currentProfile) return;
     setActive(key); setLoading(true); setError(""); setNotice(""); setEditingRow(null); setShowCreate(false);
     try { setRows(await getModuleData(currentToken, currentProfile.organization_id, key)); }
@@ -268,7 +268,7 @@ export default function App() {
       <button className="logout" onClick={() => { sessionStorage.removeItem("bina_token"); setToken(""); setProfile(null); setRows([]); }}>تسجيل الخروج</button>
     </aside>
     <section className="workspace">
-      <header><div><p className="eyebrow">مساحة العمل</p><h1>{active === "dashboard" ? "لوحة التحكم" : activeLabel}</h1></div><div className="user-chip">{profile.full_name_ar} · {profile.role}</div></header>
+      <header><div><p className="eyebrow">مساحة العمل</p><h1>{active === "dashboard" ? "لوحة التحكم" : activeLabel}</h1></div><div className="header-actions"><button className="notification-toggle" onClick={openNotifications} aria-expanded={showNotifications}>الإشعارات <span>{unreadCount}</span></button><div className="user-chip">{profile.full_name_ar} · {profile.role}</div></div></header>\n      {showNotifications && <section className="notification-panel" aria-label="الإشعارات"><div className="notification-heading"><strong>صندوق الإشعارات</strong><button className="secondary-action" onClick={readAllNotifications} disabled={unreadCount === 0}>تحديد الكل كمقروء</button></div>{notifications.length === 0 ? <p className="muted">لا توجد إشعارات حالياً.</p> : notifications.map(item => <article className={item.is_read ? "notification-item read" : "notification-item unread"} key={item.id}><div><strong>{item.title_ar || item.title_en || item.title_fr || "إشعار"}</strong><p>{item.message || "لا توجد تفاصيل إضافية."}</p><small>{new Date(item.created_at).toLocaleString("ar")}</small></div>{!item.is_read && <button className="secondary-action" onClick={() => readNotification(item.id)}>مقروء</button>}</article>)}</section>}
       {error && <div className="alert error" role="alert">{error}</div>}
       {notice && <div className="alert success" role="status">{notice}</div>}
       {active === "dashboard" ? <>
