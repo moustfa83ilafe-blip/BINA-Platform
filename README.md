@@ -2,6 +2,13 @@
 
 Integrated Facility Management Platform for organizations, buildings, spaces, assets, maintenance, work orders, inventory, work-order materials and contracts.
 
+
+## Committee presentation pack (Arabic)
+- [Executive project brief](docs/committee-brief-ar.md)
+- [Live demonstration guide and expected committee questions](docs/committee-demo-ar.md)
+
+These documents distinguish implemented features from planned integrations and from production deployment prerequisites. Use test-only data during demonstrations.
+
 ## Current stack
 - API: Python 3.12, FastAPI, SQLAlchemy 2, Alembic
 - Database: PostgreSQL 16, schema `bina`
