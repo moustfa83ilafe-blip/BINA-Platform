@@ -31,9 +31,9 @@ Sign in with the organization code, administrator email and password. Public reg
 - Contract listing, creation, update and deletion
 - User listing, creation, role assignment and account activation/deactivation
 - Automatic tenant-scoped audit entries for authorized record changes, with an administrator/manager audit log viewer
-- Arabic dashboard navigation, live operational KPI cards and data tables
+- Arabic dashboard navigation, live operational KPI cards and data tables\n- Private notification inbox with unread count, recipient-only listing, mark-as-read and mark-all-as-read actions
 
-The frontend provides create/list/edit workflows for the main operational records, user activation, contract status controls and permission-aware deletion. The API also provides validated tenant-scoped update and delete operations. Advanced reporting/export, notifications, attachments, integrations and deeper business-specific workflows remain planned work.
+The frontend provides create/list/edit workflows for the main operational records, user activation, contract status controls and permission-aware deletion. The API also provides validated tenant-scoped update and delete operations. Advanced reporting/export, file attachments, external integrations and deeper business-specific workflows remain planned work. Notification inbox APIs and the Arabic frontend inbox are implemented and covered by integration tests.
 
 ## CI and tests
 GitHub Actions runs Alembic migrations and backend tests against PostgreSQL 16, then builds and tests the React frontend. For local backend tests, use a disposable PostgreSQL database and set `DATABASE_URL` and `JWT_SECRET_KEY` before running:
