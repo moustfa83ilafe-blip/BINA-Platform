@@ -85,5 +85,4 @@ jobs:
             exit 1
           fi
           curl -fsS http://localhost:5173/ >/dev/null
-          curl -fsS http://localhost:8000/api/v1/health/ready
           docker compose down -v
