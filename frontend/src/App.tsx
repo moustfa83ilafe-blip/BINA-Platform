@@ -260,7 +260,8 @@ export default function App() {
           if (data.contract_value) data.contract_value = Number(data.contract_value);
           await updateContract(token, String(editingRow.id), data);
         } else {
-          await updateModule(token, active as ModuleKey, String(editingRow.id), { ...editingRow, ...data });
+          const updatePayload = profile.role === "technician" ? data : { ...editingRow, ...data };
+          await updateModule(token, active as ModuleKey, String(editingRow.id), updatePayload);
         }
       } else if (active === "users") {
         await createUser(token, data);
