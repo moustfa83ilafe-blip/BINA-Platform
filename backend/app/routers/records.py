@@ -64,19 +64,25 @@ def replace_record(
         record = get_owned_record(db, model, record_id, user.organization_id)
         if record is None:
             raise HTTPException(status_code=404, detail="Record not found")
+        allowed_fields = technician_fields.get(resource, set())
+        supplied_fields = set(payload) - {"organization_id"}
+        if not supplied_fields or supplied_fields - allowed_fields:
+            raise HTTPException(status_code=403, detail="Technicians may update only operational progress fields")
+        if payload.get("organization_id", user.organization_id) != user.organization_id:
+            raise HTTPException(status_code=403, detail="Cross-organization updates are not allowed")
+        current_values = {
+            field: getattr(record, field)
+            for field in schema.model_fields
+            if hasattr(record, field)
+        }
+        current_values.update(payload)
         try:
-            validated = schema.model_validate(payload)
+            validated = schema.model_validate(current_values)
         except ValidationError as exc:
             raise HTTPException(status_code=422, detail=exc.errors(include_url=False, include_context=False, include_input=False))
         values = validated.model_dump()
-        supplied_org = values.pop("organization_id", user.organization_id)
-        if supplied_org != user.organization_id:
-            raise HTTPException(status_code=403, detail="Cross-organization updates are not allowed")
-        allowed_fields = technician_fields.get(resource, set())
-        if set(values) - allowed_fields:
-            raise HTTPException(status_code=403, detail="Technicians may update only operational progress fields")
-        for key, value in values.items():
-            setattr(record, key, value)
+        for key in supplied_fields:
+            setattr(record, key, values[key])
         try:
             db.commit()
             db.refresh(record)
