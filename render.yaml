@@ -9,6 +9,7 @@ services:
     dockerContext: .
     dockerCommand: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"
     healthCheckPath: /api/v1/health/ready
+    initialDeployHook: python scripts/seed_demo.py
     autoDeployTrigger: off
     envVars:
       - key: ENVIRONMENT
@@ -31,6 +32,14 @@ services:
         value: https://bina-demo-ui.onrender.com
       - key: ALLOW_PUBLIC_REGISTRATION
         value: false
+      - key: DEMO_SEED_CONFIRM
+        value: CREATE_FICTIONAL_DEMO_DATA
+      - key: DEMO_NOOR_ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_OFOQ_ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_RIYADA_ADMIN_PASSWORD
+        sync: false
 
   - type: web
     name: bina-demo-ui
@@ -56,6 +65,12 @@ services:
       - path: /*
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://bina-demo-api.onrender.com"
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
 
 databases:
   - name: bina-demo-db
