@@ -6,7 +6,7 @@ from uuid import UUID
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import User, WorkOrder, WorkOrderMaterial
+from app.models import InventoryItem, User, WorkOrder, WorkOrderMaterial
 from app.schemas.work_order_material import (
     WorkOrderMaterialCreate,
     WorkOrderMaterialResponse
@@ -30,14 +30,25 @@ def create_material(
 ):
     values = data.model_dump()
     values["organization_id"] = user.organization_id
-    if user.role == "technician":
-        assigned_order = db.query(WorkOrder).filter(
-            WorkOrder.id == values["work_order_id"],
-            WorkOrder.organization_id == user.organization_id,
-            WorkOrder.assigned_to == user.id,
-        ).first()
-        if assigned_order is None:
-            raise HTTPException(status_code=403, detail="Technicians may record materials only for work orders assigned to them")
+    inventory = db.query(InventoryItem).filter(
+        InventoryItem.id == values["inventory_item_id"],
+        InventoryItem.organization_id == user.organization_id,
+    ).with_for_update().first()
+    if inventory is None:
+        raise HTTPException(status_code=404, detail="Inventory item not found")
+    work_order = db.query(WorkOrder).filter(
+        WorkOrder.id == values["work_order_id"],
+        WorkOrder.organization_id == user.organization_id,
+    ).with_for_update().first()
+    if work_order is None:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    if user.role == "technician" and work_order.assigned_to != user.id:
+        raise HTTPException(status_code=403, detail="Technicians may record materials only for work orders assigned to them")
+    quantity = values["quantity_used"]
+    if inventory.quantity < quantity:
+        raise HTTPException(status_code=409, detail="Insufficient inventory quantity")
+    inventory.quantity -= quantity
+    work_order.material_cost = (work_order.material_cost or 0) + quantity * values["unit_cost"]
     material = WorkOrderMaterial(**values)
 
     db.add(material)
