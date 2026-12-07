@@ -53,7 +53,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: npm install
+      - name: Install exact direct dependency versions
+        run: npm install --no-audit --no-fund
+      - name: Reject high and critical dependency advisories
+        run: npm audit --audit-level=high
       - run: npm run build
       - run: npm test
 
@@ -92,5 +95,5 @@ jobs:
           fi
           curl -fsS http://localhost:5173/ >/dev/null
           curl -fsSI http://localhost:5173/ | grep -qi "content-security-policy"
-          test "$(docker compose exec -T api id -u | tr -d "\\r")" = "10001"
+          test "$(docker compose exec -T api id -u | tr -d "\r")" = "10001"
           docker compose -f docker-compose.yml -f docker-compose.production.yml down -v
