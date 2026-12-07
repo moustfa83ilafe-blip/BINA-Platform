@@ -2,6 +2,9 @@ from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import declarative_base, sessionmaker, Session as OrmSession, with_loader_criteria
 from app.config import settings
 
+class AuthorizationError(Exception):
+    pass
+
 connect_args = {}
 if settings.database_url.startswith("postgresql"):
     connect_args["options"] = "-csearch_path=bina,public"
@@ -12,8 +15,7 @@ Base = declarative_base()
 @event.listens_for(OrmSession, "do_orm_execute")
 def _apply_tenant_scope(execute_state):
     org_id = execute_state.session.info.get("organization_id")
-    if not org_id or not execute_state.is_select:
-        return
+    if not org_id or not execute_state.is_select: return
     from app.models import Building, BuildingSpace, Organization
     statement = execute_state.statement.options(
         with_loader_criteria(Organization, lambda row: row.id == org_id, include_aliases=True),
@@ -21,31 +23,36 @@ def _apply_tenant_scope(execute_state):
     )
     for mapper in Base.registry.mappers:
         model = mapper.class_
-        if model in (Organization, BuildingSpace) or "organization_id" not in mapper.columns:
-            continue
+        if model in (Organization, BuildingSpace) or "organization_id" not in mapper.columns: continue
         statement = statement.options(with_loader_criteria(model, lambda row: row.organization_id == org_id, include_aliases=True))
     execute_state.statement = statement
 
 @event.listens_for(OrmSession, "before_flush")
-def _validate_tenant_writes(session, flush_context, instances):
+def _validate_tenant_and_role_writes(session, flush_context, instances):
     org_id = session.info.get("organization_id")
-    if not org_id:
-        return
+    if not org_id: return
     from app.models import Building, BuildingSpace, Organization
-    for obj in list(session.new) + list(session.dirty):
-        if isinstance(obj, Organization):
-            if obj.id is not None and obj.id != org_id:
-                raise ValueError("Cross-organization writes are not allowed")
-        elif isinstance(obj, BuildingSpace):
+    role = session.info.get("user_role", "viewer")
+    manager_roles = {"admin", "manager"}
+    engineer_models = {"Building", "BuildingSpace", "Asset", "MaintenanceRequest", "WorkOrder", "WorkOrderMaterial", "InventoryItem", "Contract"}
+    technician_models = {"MaintenanceRequest", "WorkOrder", "WorkOrderMaterial"}
+    for obj in list(session.new) + list(session.dirty) + list(session.deleted):
+        model_name = type(obj).__name__
+        if model_name == "Organization":
+            if obj in session.new or (obj.id is not None and obj.id != org_id):
+                raise AuthorizationError("Organization provisioning is restricted to the onboarding process")
+        if role not in manager_roles:
+            allowed = engineer_models if role == "engineer" else technician_models if role == "technician" else set()
+            if model_name not in allowed:
+                raise AuthorizationError("Your role does not permit this change")
+        if obj in session.deleted: continue
+        if isinstance(obj, BuildingSpace):
             owned = session.connection().execute(select(Building.id).where(Building.id == obj.building_id, Building.organization_id == org_id)).first()
-            if owned is None:
-                raise ValueError("Building space must belong to the active organization")
+            if owned is None: raise AuthorizationError("Building space must belong to the active organization")
         elif hasattr(obj, "organization_id") and obj.organization_id != org_id:
-            raise ValueError("Cross-organization writes are not allowed")
+            raise AuthorizationError("Cross-organization writes are not allowed")
 
 def get_db():
     db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+    try: yield db
+    finally: db.close()

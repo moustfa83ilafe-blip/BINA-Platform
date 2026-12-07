@@ -13,7 +13,8 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def register(data: RegisterRequest, db: Session = Depends(get_db)):
-    """Bootstrap the first administrator for a new tenant."""
+    if not settings.allow_public_registration:
+        raise HTTPException(status_code=403, detail="Public registration is disabled")
     if db.query(Organization).filter(Organization.code == data.organization_code).first():
         raise HTTPException(status_code=409, detail="Organization code already exists")
     try:
@@ -28,9 +29,10 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=TokenResponse)
 def login(data: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == str(data.username).lower(), User.is_active.is_(True)).first()
+    org = db.query(Organization).filter(Organization.code == data.organization_code, Organization.is_active.is_(True)).first()
+    user = None if org is None else db.query(User).filter(User.organization_id == org.id, User.email == str(data.username).lower(), User.is_active.is_(True)).first()
     if user is None or not verify_password(data.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Incorrect email or password", headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(status_code=401, detail="Incorrect organization, email or password", headers={"WWW-Authenticate": "Bearer"})
     user.last_login = datetime.now(timezone.utc); db.commit()
     token = create_access_token(str(user.id), str(user.organization_id), user.role)
     return TokenResponse(access_token=token, expires_in=settings.access_token_expire_minutes * 60, user=user)

@@ -11,6 +11,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=10, max_length=128)
 
 class LoginRequest(BaseModel):
+    organization_code: str = Field(min_length=2, max_length=50)
     username: EmailStr
     password: str
 
