@@ -7,13 +7,40 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: bina
+          POSTGRES_USER: bina
+          POSTGRES_PASSWORD: bina
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bina -d bina"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r backend/requirements.txt
-      - run: PYTHONPATH=backend DATABASE_URL=sqlite:///./test.db JWT_SECRET_KEY=test-secret-at-least-32-characters pytest -q backend/tests
+      - name: Apply database migrations
+        working-directory: backend
+        env:
+          PYTHONPATH: .
+          DATABASE_URL: postgresql+psycopg://bina:bina@localhost:5432/bina
+          JWT_SECRET_KEY: ci-secret-key-at-least-32-characters-long
+        run: alembic upgrade head
+      - name: Run backend tests against PostgreSQL
+        working-directory: backend
+        env:
+          PYTHONPATH: .
+          DATABASE_URL: postgresql+psycopg://bina:bina@localhost:5432/bina
+          JWT_SECRET_KEY: ci-secret-key-at-least-32-characters-long
+        run: pytest -q tests
   frontend:
     runs-on: ubuntu-latest
     defaults:
