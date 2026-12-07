@@ -15,6 +15,8 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 def register(data: RegisterRequest, db: Session = Depends(get_db)):
     if not settings.allow_public_registration:
         raise HTTPException(status_code=403, detail="Public registration is disabled")
+    if db.query(Organization.id).limit(1).first() is not None:
+        raise HTTPException(status_code=403, detail="Initial public registration is closed; use the administrator onboarding process")
     if db.query(Organization).filter(Organization.code == data.organization_code).first():
         raise HTTPException(status_code=409, detail="Organization code already exists")
     try:
