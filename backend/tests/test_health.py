@@ -105,3 +105,56 @@ def test_tenant_scope_hides_other_organizations_and_blocks_cross_tenant_writes()
         db.query(Building).filter(Building.organization_id.in_([first.id, second.id])).delete(synchronize_session=False)
         db.query(Organization).filter(Organization.id.in_([first.id, second.id])).delete(synchronize_session=False)
         db.commit()
+
+def test_dashboard_returns_authenticated_organization_metrics():
+    suffix = uuid.uuid4().hex[:10]
+    email = f"admin-{suffix}@example.test"
+    organization = None
+    with SessionLocal() as db:
+        organization = Organization(
+            code=f"DASH-{suffix}", name_ar="مؤسسة لوحة التحكم",
+            organization_type="test", is_active=True,
+        )
+        db.add(organization)
+        db.flush()
+        admin = User(
+            organization_id=organization.id,
+            full_name_ar="مدير لوحة التحكم",
+            email=email,
+            password_hash=hash_password("dashboard-test-password"),
+            role="admin",
+            preferred_language="ar",
+            is_active=True,
+        )
+        db.add(admin)
+        db.add(Building(
+            organization_id=organization.id,
+            building_code=f"D-{suffix}",
+            name_ar="مبنى لوحة التحكم",
+            number_of_floors=1,
+        ))
+        db.commit()
+        organization_id = organization.id
+
+    try:
+        login_response = client.post("/api/v1/auth/login", json={
+            "organization_code": f"DASH-{suffix}",
+            "username": email,
+            "password": "dashboard-test-password",
+        })
+        assert login_response.status_code == 200
+        token = login_response.json()["access_token"]
+        response = client.get(
+            "/api/v1/dashboard/summary",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 200
+        assert response.json()["buildings"] == 1
+        assert response.json()["users"] == 1
+    finally:
+        with SessionLocal() as db:
+            db.query(AuditLog).filter(AuditLog.organization_id == organization_id).delete(synchronize_session=False)
+            db.query(Building).filter(Building.organization_id == organization_id).delete(synchronize_session=False)
+            db.query(User).filter(User.organization_id == organization_id).delete(synchronize_session=False)
+            db.query(Organization).filter(Organization.id == organization_id).delete(synchronize_session=False)
+            db.commit()
