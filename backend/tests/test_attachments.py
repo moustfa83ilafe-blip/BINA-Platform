@@ -328,6 +328,19 @@ def test_technician_attachments_are_limited_to_assigned_work_orders_and_own_uplo
         )
         assert technician_upload.status_code == 201
         own_attachment_id = technician_upload.json()["id"]
+        assigned_list = client.get(
+            f"/api/v1/attachments/?entity_type=work_order&entity_id={assigned_id}",
+            headers=technician_headers,
+        )
+        assert assigned_list.status_code == 200
+        assert {item["id"] for item in assigned_list.json()} == {
+            engineer_attachment_id, own_attachment_id
+        }
+        assigned_download = client.get(
+            f"/api/v1/attachments/{engineer_attachment_id}/download",
+            headers=technician_headers,
+        )
+        assert assigned_download.status_code == 200
         deleted = client.delete(
             f"/api/v1/attachments/{own_attachment_id}",
             headers=technician_headers,
