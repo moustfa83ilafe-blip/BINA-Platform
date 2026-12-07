@@ -34,8 +34,8 @@ def _validate_tenant_and_role_writes(session, flush_context, instances):
     from app.models import Building, BuildingSpace, Organization
     role = session.info.get("user_role", "viewer")
     manager_roles = {"admin", "manager"}
-    engineer_models = {"Building", "BuildingSpace", "Asset", "MaintenanceRequest", "WorkOrder", "WorkOrderMaterial", "InventoryItem", "Contract"}
-    technician_models = {"MaintenanceRequest", "WorkOrder", "WorkOrderMaterial"}
+    engineer_models = {"Building", "BuildingSpace", "Asset", "MaintenanceRequest", "WorkOrder", "WorkOrderMaterial", "InventoryItem", "Contract", "Attachment"}
+    technician_models = {"MaintenanceRequest", "WorkOrder", "WorkOrderMaterial", "Attachment"}
     for obj in list(session.new) + list(session.dirty) + list(session.deleted):
         model_name = type(obj).__name__
         if model_name == "Notification":
