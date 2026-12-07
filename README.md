@@ -3,11 +3,12 @@
 Integrated Facility Management Platform for organizations, buildings, spaces, assets, maintenance, work orders, inventory, work-order materials and contracts.
 
 
-## Committee presentation pack (Arabic)
-- [Executive project brief](docs/committee-brief-ar.md)
-- [Live demonstration guide and expected committee questions](docs/committee-demo-ar.md)
+## Committee presentation pack (Arabic, English and French)
+- [Arabic executive brief](docs/committee-brief-ar.md) · [English](docs/committee-brief-en.md) · [Français](docs/committee-brief-fr.md)
+- [Arabic demo guide and committee Q&A](docs/committee-demo-ar.md) · [English](docs/committee-demo-en.md) · [Français](docs/committee-demo-fr.md)
+- [Committee and production readiness checklist (Arabic)](docs/committee-readiness-checklist-ar.md)
 
-These documents distinguish implemented features from planned integrations and from production deployment prerequisites. Use test-only data during demonstrations.
+These documents distinguish implemented features from planned integrations and production deployment prerequisites. Use fictional test data during demonstrations.
 
 ## Current stack
 - API: Python 3.12, FastAPI, SQLAlchemy 2, Alembic
