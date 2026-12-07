@@ -18,5 +18,7 @@ COPY --chown=bina:bina scripts ./scripts
 COPY --chown=bina:bina alembic.ini .
 
 USER 10001:10001
-EXPOSE 8000
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+EXPOSE 10000
+# Use the Dockerfile CMD so the migration and server commands are interpreted
+# by one shell, and bind to Render's injected PORT (10000 by default).
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
