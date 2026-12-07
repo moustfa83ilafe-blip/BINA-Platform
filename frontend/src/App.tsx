@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { createContract, createModule, createUser, deleteModule, getModuleData, getProfile, login, ModuleKey, Profile } from "./api";
+import { createContract, createModule, createUser, deleteModule, getModuleData, getProfile, login, ModuleKey, Profile, updateContract, updateUser } from "./api";
 
 const modules: { key: ModuleKey; label: string; icon: string }[] = [
   { key: "buildings", label: "المباني", icon: "▦" },
@@ -114,6 +114,28 @@ export default function App() {
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر حذف السجل"); }
   }
 
+  async function toggleUser(row: Record<string, unknown>) {
+    const id = String(row.id);
+    const nextActive = !Boolean(row.is_active);
+    setError("");
+    try {
+      await updateUser(token, id, { is_active: nextActive });
+      await loadModule("users");
+      setNotice(nextActive ? "تم تفعيل المستخدم." : "تم تعطيل المستخدم.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديث المستخدم"); }
+  }
+
+  async function toggleContract(row: Record<string, unknown>) {
+    const id = String(row.id);
+    const nextStatus = row.contract_status === "closed" ? "active" : "closed";
+    setError("");
+    try {
+      await updateContract(token, id, { contract_status: nextStatus });
+      await loadModule("contracts");
+      setNotice(nextStatus === "closed" ? "تم إغلاق العقد." : "تم إعادة فتح العقد.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديث العقد"); }
+  }
+
   const canManage = profile?.role === "admin" || profile?.role === "manager";
   const canManageUsers = profile?.role === "admin" || profile?.role === "manager";
   const canCreateActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active)) || (profile?.role === "technician" && ["maintenance", "work-orders", "work-order-materials"].includes(active));
@@ -208,8 +230,12 @@ export default function App() {
           {error && <p className="error">{error}</p>}<button disabled={busy}>{busy ? "جارٍ الحفظ..." : "حفظ"}</button>
         </form>}
         {loading ? <div className="empty">جارٍ تحميل البيانات...</div> : rows.length === 0 ? <div className="empty">لا توجد سجلات لعرضها حالياً.</div> :
-          <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}{canCreateActive && active !== "users" && <th>إجراءات</th>}</tr></thead><tbody>
-            {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{row[c] === null || row[c] === undefined ? "—" : typeof row[c] === "boolean" ? (row[c] ? "نعم" : "لا") : String(row[c])}</td>)}{canCreateActive && active !== "users" && <td><button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button></td>}</tr>)}
+          <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers)) && <th>إجراءات</th>}</tr></thead><tbody>
+            {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{row[c] === null || row[c] === undefined ? "—" : typeof row[c] === "boolean" ? (row[c] ? "نعم" : "لا") : String(row[c])}</td>)}{((canCreateActive && active !== "users") || (active === "users" && canManageUsers)) && <td className="row-actions">
+              {active === "users" ? <button className="secondary-action" onClick={() => toggleUser(row)}>{row.is_active ? "تعطيل" : "تفعيل"}</button> :
+                active === "contracts" ? <button className="secondary-action" onClick={() => toggleContract(row)}>{row.contract_status === "closed" ? "إعادة فتح" : "إغلاق العقد"}</button> :
+                <button className="delete-row" onClick={() => deleteRow(String(row.id))}>حذف</button>}
+            </td>}</tr>)}
           </tbody></table></div>}
       </>}
     </section>
