@@ -88,7 +88,7 @@ const labels: Record<string, string> = {
   name_en: "الاسم بالإنجليزية",
   name_fr: "الاسم بالفرنسية",
   building_type: "نوع المبنى",
-  address: "العنوان",
+  address: "عنوان الموقع",
   country: "الدولة",
   total_area: "المساحة الإجمالية",
   construction_year: "سنة الإنشاء",
