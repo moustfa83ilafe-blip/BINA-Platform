@@ -5,7 +5,8 @@ from sqlalchemy.exc import IntegrityError
 from uuid import UUID
 
 from app.database import get_db
-from app.models import WorkOrderMaterial
+from app.dependencies import get_current_user
+from app.models import User, WorkOrder, WorkOrderMaterial
 from app.schemas.work_order_material import (
     WorkOrderMaterialCreate,
     WorkOrderMaterialResponse
@@ -24,9 +25,20 @@ router = APIRouter(
 )
 def create_material(
     data: WorkOrderMaterialCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    material = WorkOrderMaterial(**data.model_dump())
+    values = data.model_dump()
+    values["organization_id"] = user.organization_id
+    if user.role == "technician":
+        assigned_order = db.query(WorkOrder).filter(
+            WorkOrder.id == values["work_order_id"],
+            WorkOrder.organization_id == user.organization_id,
+            WorkOrder.assigned_to == user.id,
+        ).first()
+        if assigned_order is None:
+            raise HTTPException(status_code=403, detail="Technicians may record materials only for work orders assigned to them")
+    material = WorkOrderMaterial(**values)
 
     db.add(material)
 
