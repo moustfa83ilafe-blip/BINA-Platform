@@ -78,7 +78,7 @@ export default function App() {
   async function submitCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!profile) return;
     const form = new FormData(event.currentTarget);
-    const data = Object.fromEntries(form.entries());
+    const data: Record<string, unknown> = Object.fromEntries(form.entries());
     setBusy(true); setError(""); setNotice("");
     try {
       if (active === "users") {
