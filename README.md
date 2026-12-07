@@ -11,7 +11,7 @@ Integrated Facility Management Platform for organizations, buildings, spaces, as
 
 ## First-time setup
 1. Copy `.env.example` to `.env`.
-2. Set a unique long `JWT_SECRET_KEY` and a strong `POSTGRES_PASSWORD`.
+2. Set a unique long `JWT_SECRET_KEY` and a strong `POSTGRES_PASSWORD`; put the same password in the `DATABASE_URL` connection string.
 3. Fill in the `BOOTSTRAP_*` variables with the first organization and administrator details. Use an administrator password of at least 14 characters.
 4. Keep `ALLOW_PUBLIC_REGISTRATION=false`; the first administrator is created by the one-time bootstrap utility, not by opening public registration.
 5. Start PostgreSQL: `docker compose up -d db`.
