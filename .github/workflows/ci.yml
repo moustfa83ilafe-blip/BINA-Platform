@@ -62,11 +62,28 @@ jobs:
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
-      - name: Validate Docker Compose configuration
+      - name: Configure test environment
         run: |
           cp .env.example .env
-          docker compose config --quiet
-      - name: Build backend image
-        run: docker build -t bina-api:ci ./backend
-      - name: Build production frontend image
-        run: docker build -t bina-web:ci ./frontend
+          sed -i 's/replace-with-a-long-random-secret/ci-secret-key-at-least-32-characters-long/' .env
+          sed -i 's/replace-this-password/ci-postgres-password/' .env
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+      - name: Build and smoke-test the full stack
+        run: |
+          docker compose up -d --build
+          ready=0
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://localhost:5173/api/v1/health/ready >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 3
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker compose logs
+            exit 1
+          fi
+          curl -fsS http://localhost:5173/ >/dev/null
+          curl -fsS http://localhost:8000/api/v1/health/ready
+          docker compose down -v
