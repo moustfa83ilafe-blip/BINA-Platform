@@ -41,7 +41,16 @@ def test_technician_can_update_progress_but_cannot_reassign_or_delete_work_order
                 preferred_language="ar",
                 is_active=True,
             )
-            manager = User(\n                organization_id=organization.id,\n                full_name_ar="مدير الاختبار",\n                email=f"manager-{suffix}@example.com",\n                password_hash=hash_password("role-test-password"),\n                role="manager",\n                preferred_language="ar",\n                is_active=True,\n            )\n            db.add_all([technician, other_technician, manager])
+            manager = User(
+                organization_id=organization.id,
+                full_name_ar="مدير الاختبار",
+                email=f"manager-{suffix}@example.com",
+                password_hash=hash_password("role-test-password"),
+                role="manager",
+                preferred_language="ar",
+                is_active=True,
+            )
+            db.add_all([technician, other_technician, manager])
             db.flush()
             building = Building(
                 organization_id=organization.id,
