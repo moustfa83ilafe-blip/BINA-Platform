@@ -278,6 +278,21 @@ def delete_record(
         "maintenance": "maintenance",
         "work-orders": "work_order",
     }
+    if resource == "work-order-materials":
+        inventory = db.query(InventoryItem).filter(
+            InventoryItem.id == record.inventory_item_id,
+            InventoryItem.organization_id == user.organization_id,
+        ).with_for_update().first()
+        work_order = db.query(WorkOrder).filter(
+            WorkOrder.id == record.work_order_id,
+            WorkOrder.organization_id == user.organization_id,
+        ).with_for_update().first()
+        if inventory is None or work_order is None:
+            raise HTTPException(status_code=409, detail="Material inventory or work order relationship is unavailable")
+        inventory.quantity += record.quantity_used
+        work_order.material_cost = max(
+            0, (work_order.material_cost or 0) - record.quantity_used * record.unit_cost
+        )
     stored_files = []
     entity_type = entity_types.get(resource)
     if entity_type is not None:
