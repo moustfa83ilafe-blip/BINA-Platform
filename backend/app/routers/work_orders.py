@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, require_roles
 from app.models import User, WorkOrder
 from app.notification_service import notify_users
 from app.schemas.work_order import (
@@ -28,7 +28,7 @@ router = APIRouter(
 def create_work_order(
     data: WorkOrderCreate,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_roles("admin", "manager", "engineer")),
 ):
     values = data.model_dump()
     values["organization_id"] = user.organization_id
