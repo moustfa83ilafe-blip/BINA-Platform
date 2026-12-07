@@ -55,11 +55,71 @@ def replace_record(
     model, schema, allowed_roles = config
     if user.role not in allowed_roles:
         raise HTTPException(status_code=403, detail="Your role cannot update this resource")
+    if resource == "work-order-materials":
+        record = get_owned_record(db, model, record_id, user.organization_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail="Record not found")
+        if user.role == "technician":
+            assigned_order = db.query(WorkOrder).filter(
+                WorkOrder.id == record.work_order_id,
+                WorkOrder.organization_id == user.organization_id,
+                WorkOrder.assigned_to == user.id,
+            ).first()
+            if assigned_order is None:
+                raise HTTPException(status_code=403, detail="Material records may be updated only for your assigned work orders")
+        supplied_fields = set(payload) - {"organization_id"}
+        if not supplied_fields or supplied_fields - {"quantity_used", "unit_cost"}:
+            raise HTTPException(status_code=403, detail="Only material quantity and unit cost can be changed")
+        try:
+            supplied_org = UUID(str(payload.get("organization_id", user.organization_id)))
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=422, detail="Invalid organization identifier")
+        if supplied_org != user.organization_id:
+            raise HTTPException(status_code=403, detail="Cross-organization updates are not allowed")
+        current_values = {
+            field: getattr(record, field)
+            for field in schema.model_fields
+            if hasattr(record, field)
+        }
+        current_values.update(payload)
+        try:
+            validated = schema.model_validate(current_values)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail=exc.errors(include_url=False, include_context=False, include_input=False))
+        inventory = db.query(InventoryItem).filter(
+            InventoryItem.id == record.inventory_item_id,
+            InventoryItem.organization_id == user.organization_id,
+        ).with_for_update().first()
+        work_order = db.query(WorkOrder).filter(
+            WorkOrder.id == record.work_order_id,
+            WorkOrder.organization_id == user.organization_id,
+        ).with_for_update().first()
+        if inventory is None or work_order is None:
+            raise HTTPException(status_code=409, detail="Material inventory or work order relationship is unavailable")
+        old_quantity = record.quantity_used
+        old_cost = record.unit_cost
+        new_quantity = validated.quantity_used
+        new_cost = validated.unit_cost
+        adjusted_stock = inventory.quantity + old_quantity - new_quantity
+        if adjusted_stock < 0:
+            raise HTTPException(status_code=409, detail="Insufficient inventory quantity")
+        inventory.quantity = adjusted_stock
+        work_order.material_cost = (work_order.material_cost or 0) + (new_quantity * new_cost) - (old_quantity * old_cost)
+        if work_order.material_cost < 0:
+            raise HTTPException(status_code=409, detail="Material cost adjustment would make the work-order total negative")
+        record.quantity_used = new_quantity
+        record.unit_cost = new_cost
+        try:
+            db.commit()
+            db.refresh(record)
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="Material update conflicts with inventory constraints")
+        return {"id": str(record.id), "resource": resource, "updated": True}
     if user.role == "technician":
         technician_fields = {
             "maintenance": {"description", "request_status"},
             "work-orders": {"description", "status", "actual_start", "actual_end"},
-            "work-order-materials": {"quantity_used", "unit_cost"},
         }
         record = get_owned_record(db, model, record_id, user.organization_id)
         if record is None:
@@ -74,14 +134,6 @@ def replace_record(
             ).first()
             if assigned_order is None:
                 raise HTTPException(status_code=403, detail="Technicians may update only requests linked to their assigned work orders")
-        if resource == "work-order-materials":
-            assigned_order = db.query(WorkOrder).filter(
-                WorkOrder.id == record.work_order_id,
-                WorkOrder.organization_id == user.organization_id,
-                WorkOrder.assigned_to == user.id,
-            ).first()
-            if assigned_order is None:
-                raise HTTPException(status_code=403, detail="Material records may be updated only for your assigned work orders")
         allowed_fields = technician_fields.get(resource, set())
         supplied_fields = set(payload) - {"organization_id"}
         if not supplied_fields or supplied_fields - allowed_fields:
