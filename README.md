@@ -56,3 +56,75 @@ PYTHONPATH=. DATABASE_URL=postgresql+psycopg://bina:bina@localhost:5432/bina JWT
 - The role matrix and tenant isolation need further integration/security review before production deployment.
 - Uploaded files are stored in the dedicated `bina_private_uploads` Docker volume, outside the public web root. Back up this volume together with PostgreSQL and test restoring both; metadata without its file volume is incomplete.
 - Back up PostgreSQL regularly and test restoration before live use.
+
+
+## Production deployment (VPS + automatic HTTPS)
+
+The repository includes a production reverse-proxy overlay using Caddy. Caddy obtains and renews TLS certificates automatically. The frontend is bound to the host loopback address by default; the API and PostgreSQL are not published on host ports.
+
+### Before deployment
+- A Linux VPS (recommended starting point: 2 vCPU, 4 GB RAM, 40 GB SSD; increase capacity for large file volumes or many users).
+- A domain name with its DNS A record pointing to the VPS public IPv4 address. Configure an AAAA record only if IPv6 is correctly routed to the same host.
+- Firewall access for SSH (22), HTTP (80) and HTTPS (443); do not open PostgreSQL (5432) or the API (8000).
+- Docker Engine and the Docker Compose plugin installed from the official Docker documentation.
+- A reviewed, non-draft release commit. Do not deploy the current draft branch as a live production release.
+
+### Configure the server
+1. Clone the approved release to the VPS and enter the repository directory.
+2. Create the environment file: `cp .env.example .env`.
+3. Edit `.env` and set:
+   - `ENVIRONMENT=production`
+   - `JWT_SECRET_KEY` to a unique random value of at least 32 characters (for example, generate one with `openssl rand -hex 48`).
+   - `POSTGRES_PASSWORD` to a unique strong password, and set the identical password in `DATABASE_URL`. A hexadecimal value from `openssl rand -hex 32` avoids URL-encoding issues.
+   - `CORS_ORIGINS=https://your-real-domain.example`
+   - `DOMAIN=your-real-domain.example` and `CADDY_EMAIL=your-real-email@example.com`
+   - `BOOTSTRAP_ORG_CODE`, `BOOTSTRAP_ORG_NAME_AR`, `BOOTSTRAP_ORG_TYPE`, `BOOTSTRAP_ADMIN_NAME_AR`, `BOOTSTRAP_ADMIN_EMAIL`, and a unique `BOOTSTRAP_ADMIN_PASSWORD` of at least 14 characters.
+4. Keep `ALLOW_PUBLIC_REGISTRATION=false`. Protect `.env` (for example, `chmod 600 .env`) and never commit it.
+5. Start PostgreSQL and run the one-time database migration plus first administrator bootstrap:
+   ```bash
+   docker compose up -d db
+   docker compose run --rm api sh -c "alembic upgrade head && python scripts/bootstrap_admin.py"
+   ```
+   The bootstrap script refuses to create a second initial organization.
+6. Start the full HTTPS stack:
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.production.yml up --build -d
+   ```
+7. Verify `https://your-real-domain.example/api/v1/health/ready` returns `{"status":"ready"}`, then open `https://your-real-domain.example` and sign in. Confirm the browser shows a valid HTTPS certificate.
+
+### Updating a deployed release
+Deploy only a reviewed, tagged release. Back up the database and uploads first, then check out the approved tag and run:
+```bash
+docker compose -f docker-compose.yml -f docker-compose.production.yml up --build -d
+docker compose ps
+```
+Review the API logs and verify the readiness endpoint after every update. Keep the previous release commit available for rollback; database migrations may require a forward-fix rather than a code-only rollback.
+
+### Backups and restore
+The scripts in `ops/` back up PostgreSQL and private uploads together. Run them from the repository directory after loading the same environment values used by Compose:
+```bash
+set -a
+. ./.env
+set +a
+./ops/backup.sh
+```
+Copy backups to encrypted off-server storage and periodically test a restore on a separate staging server. A restore is destructive and requires explicit confirmation:
+```bash
+set -a
+. ./.env
+set +a
+CONFIRM_RESTORE=YES ./ops/restore.sh backups/bina-db-TIMESTAMP.dump backups/bina-uploads-TIMESTAMP.tar.gz
+```
+Keep the database dump and uploads archive from the same backup timestamp together.
+
+### Production acceptance checklist
+- [ ] DNS resolves to the VPS and HTTPS certificate is valid.
+- [ ] Only SSH, HTTP and HTTPS are reachable externally; database and API ports remain private.
+- [ ] First administrator can sign in; a second organization cannot read or modify the first organization's records.
+- [ ] Test each role (admin, manager, engineer, technician, staff and viewer) against the approved permission matrix.
+- [ ] Verify create, update, assignment, status transitions, inventory material usage, CSV export and private file upload/download.
+- [ ] Verify backup and restore on a separate staging environment.
+- [ ] Configure host monitoring, disk-space alerts, log retention, off-server encrypted backups and an incident contact.
+- [ ] Complete an independent security review and user acceptance test before real operational data is entered.
+
+**Deployment status:** production configuration and runbooks are prepared in the repository, but BINA is not deployed to a live server yet. A real domain, VPS access and a reviewed non-draft release are required to complete the live deployment. Do not put server passwords, private keys or production secrets into GitHub files or chat.
