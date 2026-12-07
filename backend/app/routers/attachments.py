@@ -45,6 +45,13 @@ def _owned_entity(db: Session, entity_type: str, entity_id: UUID, organization_i
     return record
 
 
+def _require_technician_assignment(entity_type: str, entity, user: User) -> None:
+    if user.role == "technician" and (
+        entity_type != "work_order" or entity.assigned_to != user.id
+    ):
+        raise HTTPException(status_code=404, detail="Record not found")
+
+
 def _safe_display_name(name: str) -> str:
     cleaned = Path(name or "attachment").name
     cleaned = re.sub(r"[^\w.() -]", "_", cleaned, flags=re.UNICODE).strip(" .")
@@ -62,9 +69,7 @@ async def upload_attachment(
     if user.role not in {"admin", "manager", "engineer", "technician"}:
         raise HTTPException(status_code=403, detail="Your role cannot upload attachments")
     entity = _owned_entity(db, entity_type, entity_id, user.organization_id)
-    if user.role == "technician":
-        if entity_type != "work_order" or entity.assigned_to != user.id:
-            raise HTTPException(status_code=404, detail="Record not found")
+    _require_technician_assignment(entity_type, entity, user)
 
     extension = Path(file.filename or "").suffix.lower()
     allowed = ALLOWED_TYPES.get(extension)
@@ -113,7 +118,8 @@ def list_attachments(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    _owned_entity(db, entity_type, entity_id, user.organization_id)
+    entity = _owned_entity(db, entity_type, entity_id, user.organization_id)
+    _require_technician_assignment(entity_type, entity, user)
     return db.query(Attachment).filter(
         Attachment.organization_id == user.organization_id,
         Attachment.entity_type == entity_type,
@@ -133,6 +139,16 @@ def download_attachment(
     ).first()
     if attachment is None:
         raise HTTPException(status_code=404, detail="Attachment not found")
+    if user.role == "technician":
+        if attachment.entity_type != "work_order":
+            raise HTTPException(status_code=404, detail="Attachment not found")
+        assigned_order = db.query(WorkOrder).filter(
+            WorkOrder.id == attachment.entity_id,
+            WorkOrder.organization_id == user.organization_id,
+            WorkOrder.assigned_to == user.id,
+        ).first()
+        if assigned_order is None:
+            raise HTTPException(status_code=404, detail="Attachment not found")
     path = UPLOAD_DIR / attachment.stored_filename
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Stored file is unavailable")
