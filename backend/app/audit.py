@@ -15,9 +15,12 @@ def append_audit_entries(session) -> None:
     user_id = session.info.get("user_id")
     candidates = list(session.new) + list(session.dirty) + list(session.deleted)
     for obj in candidates:
-        if isinstance(obj, (AuditLog, Building)):
+        if isinstance(obj, AuditLog):
             continue
         state = inspect(obj)
+        if getattr(obj, "id", None) is None and hasattr(obj, "id"):
+            import uuid
+            obj.id = uuid.uuid4()
         is_new = obj in session.new
         is_deleted = obj in session.deleted
         if not is_new and not is_deleted and not state.modified:
