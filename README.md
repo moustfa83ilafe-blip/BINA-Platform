@@ -30,6 +30,7 @@ Sign in with the organization code, administrator email and password. Public reg
 - Inventory and work-order material records
 - Contract listing, creation, update and deletion
 - User listing, creation, role assignment and account activation/deactivation
+- Automatic tenant-scoped audit entries for authorized record changes, with an administrator/manager audit log viewer
 - Arabic dashboard navigation and data tables
 
 The frontend provides create/list workflows for the main operational records and permission-aware delete actions. The API also provides validated full-record replacement (PUT) and deletion (DELETE) for tenant-scoped operational resources. Inline edit forms for every module, reporting, notifications, integrations, and deeper business-specific workflows remain planned work and must be completed before describing the product as fully production-ready.
