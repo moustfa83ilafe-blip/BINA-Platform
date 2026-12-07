@@ -827,6 +827,8 @@ const translations: Record<string, { en: string; fr: string }> = {
   },
 
   "مرحباً،": { "en": "Hello,", "fr": "Bonjour," },
+  "العنوان": { "en": "Title", "fr": "Titre" },
+  "عنوان الموقع": { "en": "Address", "fr": "Adresse" },
   "معرّف المبنى": { "en": "Building ID", "fr": "ID du bâtiment" },
   "معرّف المساحة": { "en": "Space ID", "fr": "ID de l’espace" },
   "الشركة المصنعة": { "en": "Manufacturer", "fr": "Fabricant" },
