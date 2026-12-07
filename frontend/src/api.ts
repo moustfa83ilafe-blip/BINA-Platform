@@ -1,7 +1,75 @@
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000/api/v1";
-export async function login(organizationCode:string,email:string,password:string){
- const response=await fetch(`${API_URL}/auth/login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({organization_code:organizationCode,username:email,password})});
- if(!response.ok)throw new Error(response.status===401?"بيانات المؤسسة أو الدخول غير صحيحة":"تعذر الاتصال بالخادم");
- return response.json();
+const API_URL = import.meta.env.VITE_API_URL ?? "/api/v1";
+
+async function request<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      ...(init.headers ?? {}),
+    },
+  });
+  if (!response.ok) {
+    let message = "تعذر تنفيذ الطلب";
+    try {
+      const body = await response.json();
+      message = body.detail ?? message;
+    } catch { /* use fallback */ }
+    throw new Error(message);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
 }
-export async function getProfile(token:string){const response=await fetch(`${API_URL}/auth/me`,{headers:{Authorization:`Bearer ${token}`}});if(!response.ok)throw new Error("انتهت جلسة الدخول");return response.json();}
+
+export type Profile = {
+  id: string;
+  organization_id: string;
+  full_name_ar: string;
+  email: string;
+  role: string;
+};
+
+export type ModuleKey =
+  | "buildings" | "spaces" | "assets" | "maintenance"
+  | "work-orders" | "inventory" | "contracts" | "users";
+
+const modulePaths: Record<ModuleKey, string> = {
+  buildings: "/buildings/",
+  spaces: "/spaces/",
+  assets: "/assets/",
+  maintenance: "/maintenance/",
+  "work-orders": "/work-orders/",
+  inventory: "/inventory/",
+  contracts: "/contracts/",
+  users: "/users/",
+};
+
+export async function login(organizationCode: string, email: string, password: string) {
+  return request<{ access_token: string; user: Profile }>("/auth/login", "", {
+    method: "POST",
+    headers: {},
+    body: JSON.stringify({ organization_code: organizationCode, username: email, password }),
+  });
+}
+
+export function getProfile(token: string) {
+  return request<Profile>("/auth/me", token);
+}
+
+export async function getModuleData(token: string, organizationId: string, module: ModuleKey) {
+  const needsOrg = !["contracts", "users"].includes(module);
+  const query = needsOrg ? `?organization_id=${encodeURIComponent(organizationId)}` : "";
+  return request<Record<string, unknown>[]>(modulePaths[module] + query, token);
+}
+
+export function createUser(token: string, data: Record<string, unknown>) {
+  return request("/users/", token, { method: "POST", body: JSON.stringify(data) });
+}
+
+export function createContract(token: string, data: Record<string, unknown>) {
+  return request("/contracts/", token, { method: "POST", body: JSON.stringify(data) });
+}
+
+export function deleteContract(token: string, id: string) {
+  return request<void>(`/contracts/${id}`, token, { method: "DELETE" });
+}
