@@ -1,11 +1,169 @@
-import { FormEvent, useEffect, useState } from "react";
-import { getProfile, login } from "./api";
-type Profile={full_name_ar:string;email:string;role:string};
-export default function App(){
- const [token,setToken]=useState(sessionStorage.getItem("bina_token")??"");const [profile,setProfile]=useState<Profile|null>(null);
- const [organizationCode,setOrganizationCode]=useState("");const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
- useEffect(()=>{if(!token)return;getProfile(token).then(setProfile).catch(()=>{sessionStorage.removeItem("bina_token");setToken("");});},[token]);
- async function submit(event:FormEvent){event.preventDefault();setError("");setBusy(true);try{const result=await login(organizationCode,email,password);sessionStorage.setItem("bina_token",result.access_token);setProfile(result.user);setToken(result.access_token);}catch(e){setError(e instanceof Error?e.message:"حدث خطأ غير متوقع");}finally{setBusy(false);}}
- if(!token||!profile)return <main className="login-shell"><section className="login-card"><div className="brand-mark">B</div><p className="eyebrow">BINA PLATFORM</p><h1>مرحباً بعودتك</h1><p className="muted">منصة إدارة وتشغيل وصيانة المرافق</p><form onSubmit={submit}><label>رمز المؤسسة<input required value={organizationCode} onChange={e=>setOrganizationCode(e.target.value)} autoComplete="organization"/></label><label>البريد الإلكتروني<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username"/></label><label>كلمة المرور<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/></label>{error&&<p className="error" role="alert">{error}</p>}<button disabled={busy}>{busy?"جارٍ تسجيل الدخول...":"تسجيل الدخول"}</button></form><small>إنشاء المؤسسة والمدير الأول يتم من خلال مسار التسجيل الأولي المصرح به.</small></section></main>;
- return <main className="app-shell"><aside className="sidebar"><div className="brand"><span className="brand-mark small">B</span><strong>BINA</strong></div><nav>{["لوحة التحكم","المؤسسات","المباني","المساحات","الأصول","طلبات الصيانة","أوامر العمل","المخزون","العقود","التقارير","المستخدمون"].map((x,i)=><a className={i===0?"active":""} href="#" key={x}>{x}</a>)}</nav><button className="logout" onClick={()=>{sessionStorage.removeItem("bina_token");setToken("");setProfile(null);}}>تسجيل الخروج</button></aside><section className="workspace"><header><div><p className="eyebrow">مساحة العمل</p><h1>لوحة التحكم</h1></div><div className="user-chip">{profile.full_name_ar} · {profile.role}</div></header><div className="welcome"><h2>مرحباً، {profile.full_name_ar}</h2><p>نظرة عامة على عمليات إدارة المرافق الخاصة بمؤسستك.</p></div><div className="stats">{["المباني","الأصول","طلبات الصيانة","أوامر العمل"].map(x=><article className="stat" key={x}><span>{x}</span><strong>—</strong><small>سيتم ربط المؤشرات ببيانات API</small></article>)}</div><article className="panel"><h3>حالة المنصة</h3><p>تم تسجيل الدخول بنجاح. الوحدات الأساسية جاهزة للربط التدريجي.</p><span className="status">الجلسة نشطة</span></article></section></main>;
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { createContract, createUser, getModuleData, getProfile, login, ModuleKey, Profile } from "./api";
+
+const modules: { key: ModuleKey; label: string; icon: string }[] = [
+  { key: "buildings", label: "المباني", icon: "▦" },
+  { key: "spaces", label: "المساحات", icon: "⌂" },
+  { key: "assets", label: "الأصول", icon: "⚙" },
+  { key: "maintenance", label: "طلبات الصيانة", icon: "🔧" },
+  { key: "work-orders", label: "أوامر العمل", icon: "▤" },
+  { key: "inventory", label: "المخزون", icon: "▣" },
+  { key: "contracts", label: "العقود", icon: "▧" },
+  { key: "users", label: "المستخدمون", icon: "♙" },
+];
+
+const titles: Record<ModuleKey, string[]> = {
+  buildings: ["building_code", "name_ar", "city", "number_of_floors", "operational_status"],
+  spaces: ["space_code", "name_ar", "space_type", "floor_number", "area"],
+  assets: ["asset_code", "name_ar", "category", "asset_status", "criticality"],
+  maintenance: ["request_number", "title_ar", "priority", "request_status", "requested_at"],
+  "work-orders": ["work_order_number", "title_ar", "work_type", "priority", "status"],
+  inventory: ["item_code", "name_ar", "quantity", "minimum_quantity", "unit_cost"],
+  contracts: ["contract_number", "title_ar", "contractor_name", "contract_status", "end_date"],
+  users: ["full_name_ar", "email", "role", "preferred_language", "is_active"],
+};
+
+const labels: Record<string, string> = {
+  building_code: "رمز المبنى", name_ar: "الاسم", city: "المدينة", number_of_floors: "الطوابق",
+  operational_status: "الحالة", space_code: "رمز المساحة", space_type: "نوع المساحة",
+  floor_number: "الطابق", area: "المساحة", asset_code: "رمز الأصل", category: "التصنيف",
+  asset_status: "حالة الأصل", criticality: "الأهمية", request_number: "رقم الطلب",
+  title_ar: "العنوان", priority: "الأولوية", request_status: "حالة الطلب",
+  requested_at: "تاريخ الطلب", work_order_number: "رقم أمر العمل", work_type: "نوع العمل",
+  status: "الحالة", item_code: "رمز الصنف", quantity: "الكمية", minimum_quantity: "حد إعادة الطلب",
+  unit_cost: "تكلفة الوحدة", contract_number: "رقم العقد", contractor_name: "المقاول",
+  contract_status: "حالة العقد", end_date: "تاريخ الانتهاء", full_name_ar: "اسم المستخدم",
+  email: "البريد الإلكتروني", role: "الدور", preferred_language: "اللغة", is_active: "نشط",
+};
+
+export default function App() {
+  const [token, setToken] = useState(sessionStorage.getItem("bina_token") ?? "");
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [organizationCode, setOrganizationCode] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [active, setActive] = useState<ModuleKey | "dashboard">("dashboard");
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!token) return;
+    getProfile(token).then(setProfile).catch(() => {
+      sessionStorage.removeItem("bina_token"); setToken(""); setProfile(null);
+    });
+  }, [token]);
+
+  async function loadModule(key: ModuleKey, currentToken = token, currentProfile = profile) {
+    if (!currentProfile) return;
+    setActive(key); setLoading(true); setError(""); setNotice("");
+    try { setRows(await getModuleData(currentToken, currentProfile.organization_id, key)); }
+    catch (e) { setRows([]); setError(e instanceof Error ? e.message : "تعذر تحميل البيانات"); }
+    finally { setLoading(false); }
+  }
+
+  async function submitLogin(event: FormEvent) {
+    event.preventDefault(); setError(""); setBusy(true);
+    try {
+      const result = await login(organizationCode, email, password);
+      sessionStorage.setItem("bina_token", result.access_token);
+      setProfile(result.user); setToken(result.access_token);
+    } catch (e) { setError(e instanceof Error ? e.message : "حدث خطأ غير متوقع"); }
+    finally { setBusy(false); }
+  }
+
+  async function submitCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!profile) return;
+    const form = new FormData(event.currentTarget);
+    const data = Object.fromEntries(form.entries());
+    setBusy(true); setError(""); setNotice("");
+    try {
+      if (active === "users") {
+        await createUser(token, data);
+        setNotice("تم إنشاء المستخدم بنجاح.");
+      } else if (active === "contracts") {
+        if (data.contract_value === "") delete data.contract_value;
+        else if (data.contract_value) data.contract_value = Number(data.contract_value);
+        await createContract(token, data);
+        setNotice("تم إنشاء العقد بنجاح.");
+      }
+      setShowCreate(false);
+      await loadModule(active as ModuleKey);
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ البيانات"); }
+    finally { setBusy(false); }
+  }
+
+  const canManage = profile?.role === "admin" || profile?.role === "manager";
+  const canManageUsers = profile?.role === "admin" || profile?.role === "manager";
+  const visibleModules = useMemo(() => modules.filter(m => m.key !== "users" || canManageUsers), [canManageUsers]);
+
+  if (!token || !profile) return (
+    <main className="login-shell"><section className="login-card">
+      <div className="brand-mark">B</div><p className="eyebrow">BINA PLATFORM</p>
+      <h1>مرحباً بعودتك</h1><p className="muted">منصة إدارة وتشغيل وصيانة المرافق</p>
+      <form onSubmit={submitLogin}>
+        <label>رمز المؤسسة<input required value={organizationCode} onChange={e => setOrganizationCode(e.target.value)} autoComplete="organization" /></label>
+        <label>البريد الإلكتروني<input type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" /></label>
+        <label>كلمة المرور<input type="password" required value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button disabled={busy}>{busy ? "جارٍ تسجيل الدخول..." : "تسجيل الدخول"}</button>
+      </form><small>يتم إنشاء المؤسسة والمدير الأول عبر إجراء التهيئة الأولية الآمن.</small>
+    </section></main>
+  );
+
+  const activeLabel = modules.find(m => m.key === active)?.label ?? "لوحة التحكم";
+  const columns = active === "dashboard" ? [] : titles[active as ModuleKey];
+
+  return <main className="app-shell">
+    <aside className="sidebar">
+      <div className="brand"><span className="brand-mark small">B</span><strong>BINA</strong></div>
+      <nav>
+        <button className={active === "dashboard" ? "nav-item active" : "nav-item"} onClick={() => { setActive("dashboard"); setRows([]); setError(""); }}>▦　لوحة التحكم</button>
+        {visibleModules.map(m => <button key={m.key} className={active === m.key ? "nav-item active" : "nav-item"} onClick={() => loadModule(m.key)}>{m.icon}　{m.label}</button>)}
+      </nav>
+      <button className="logout" onClick={() => { sessionStorage.removeItem("bina_token"); setToken(""); setProfile(null); setRows([]); }}>تسجيل الخروج</button>
+    </aside>
+    <section className="workspace">
+      <header><div><p className="eyebrow">مساحة العمل</p><h1>{active === "dashboard" ? "لوحة التحكم" : activeLabel}</h1></div><div className="user-chip">{profile.full_name_ar} · {profile.role}</div></header>
+      {error && <div className="alert error" role="alert">{error}</div>}
+      {notice && <div className="alert success" role="status">{notice}</div>}
+      {active === "dashboard" ? <>
+        <div className="welcome"><h2>مرحباً، {profile.full_name_ar}</h2><p>اختر إحدى وحدات المنصة من القائمة لعرض بيانات مؤسستك.</p></div>
+        <div className="module-grid">{visibleModules.map(m => <button key={m.key} className="module-card" onClick={() => loadModule(m.key)}><span>{m.icon}</span><strong>{m.label}</strong><small>فتح الوحدة ←</small></button>)}</div>
+        <article className="panel"><h3>حالة الاتصال</h3><p>تم تسجيل الدخول بنجاح. يتم تحميل البيانات من واجهة BINA API مباشرة عند فتح كل وحدة.</p><span className="status">الجلسة نشطة</span></article>
+      </> : <>
+        <div className="toolbar"><p>السجلات: <strong>{rows.length}</strong></p>
+          {(active === "users" || active === "contracts") && canManage && <button onClick={() => setShowCreate(v => !v)}>{showCreate ? "إغلاق النموذج" : active === "users" ? "إضافة مستخدم" : "إضافة عقد"}</button>}
+          <button className="secondary" onClick={() => loadModule(active as ModuleKey)}>تحديث</button>
+        </div>
+        {showCreate && (active === "users" || active === "contracts") && <form className="form-panel" onSubmit={submitCreate}>
+          <h3>{active === "users" ? "مستخدم جديد" : "عقد جديد"}</h3>
+          {active === "users" ? <>
+            <label>الاسم الكامل<input name="full_name_ar" required minLength={2} /></label>
+            <label>البريد الإلكتروني<input name="email" type="email" required /></label>
+            <label>كلمة المرور<input name="password" type="password" required minLength={10} /></label>
+            <label>رقم الهاتف<input name="phone" /></label>
+            <label>الدور<select name="role" defaultValue="staff"><option value="manager">مدير</option><option value="engineer">مهندس</option><option value="technician">فني</option><option value="staff">موظف</option><option value="viewer">مشاهد</option></select></label>
+            <label>اللغة<select name="preferred_language" defaultValue="ar"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option></select></label>
+          </> : <>
+            <label>رقم العقد<input name="contract_number" required /></label>
+            <label>عنوان العقد<input name="title_ar" required /></label>
+            <label>اسم المقاول<input name="contractor_name" /></label>
+            <label>تاريخ البداية<input name="start_date" type="date" /></label>
+            <label>تاريخ النهاية<input name="end_date" type="date" /></label>
+            <label>قيمة العقد<input name="contract_value" type="number" min="0" step="0.01" /></label>
+            <label>الحالة<select name="contract_status" defaultValue="active"><option value="active">نشط</option><option value="pending">قيد الإجراء</option><option value="expired">منتهي</option><option value="closed">مغلق</option></select></label>
+          </>}
+          {error && <p className="error">{error}</p>}<button disabled={busy}>{busy ? "جارٍ الحفظ..." : "حفظ"}</button>
+        </form>}
+        {loading ? <div className="empty">جارٍ تحميل البيانات...</div> : rows.length === 0 ? <div className="empty">لا توجد سجلات لعرضها حالياً.</div> :
+          <div className="table-wrap"><table><thead><tr>{columns.map(c => <th key={c}>{labels[c] ?? c}</th>)}</tr></thead><tbody>
+            {rows.map((row, i) => <tr key={String(row.id ?? i)}>{columns.map(c => <td key={c}>{row[c] === null || row[c] === undefined ? "—" : typeof row[c] === "boolean" ? (row[c] ? "نعم" : "لا") : String(row[c])}</td>)}</tr>)}
+          </tbody></table></div>}
+      </>}
+    </section>
+  </main>;
 }
