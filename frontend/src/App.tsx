@@ -32,7 +32,7 @@ const editFields: Record<ModuleKey, string[]> = {
   spaces: ["building_id", "parent_space_id", "space_code", "name_ar", "name_en", "name_fr", "space_type", "floor_number", "area"],
   assets: ["building_id", "space_id", "asset_code", "name_ar", "name_en", "name_fr", "category", "manufacturer", "model", "serial_number", "purchase_date", "warranty_expiry", "installation_date", "asset_status", "criticality", "notes"],
   maintenance: ["building_id", "asset_id", "requester_id", "request_number", "title_ar", "title_en", "title_fr", "description", "priority", "request_status"],
-  "work-orders": ["request_id", "building_id", "asset_id", "assigned_to", "work_order_number", "title_ar", "title_en", "title_fr", "description", "work_type", "priority", "status", "scheduled_start", "scheduled_end", "labor_cost", "material_cost"],
+  "work-orders": ["request_id", "building_id", "asset_id", "assigned_to", "work_order_number", "title_ar", "title_en", "title_fr", "description", "work_type", "priority", "status", "scheduled_start", "scheduled_end", "actual_start", "actual_end", "labor_cost", "material_cost"],
   inventory: ["item_code", "name_ar", "name_en", "name_fr", "category", "unit", "quantity", "minimum_quantity", "unit_cost"],
   "work-order-materials": ["work_order_id", "inventory_item_id", "quantity_used", "unit_cost"],
   contracts: ["contract_number", "title_ar", "title_en", "title_fr", "contractor_name", "start_date", "end_date", "contract_value", "contract_status"],
@@ -384,10 +384,10 @@ export default function App() {
         </div>
         {showCreate && <form className="form-panel" onSubmit={submitCreate}>
           <h3>{editingRow ? "تعديل السجل" : active === "users" ? "مستخدم جديد" : active === "contracts" ? "عقد جديد" : "سجل جديد"}</h3>
-          {editingRow ? <div className="form-grid">{editFields[active as ModuleKey].map(field => {
+          {editingRow ? <div className="form-grid">{editFields[active as ModuleKey].filter(field => profile.role !== "technician" || (active === "work-orders" && ["description", "status", "actual_start", "actual_end"].includes(field)) || (active === "maintenance" && ["description", "request_status"].includes(field)) || (active === "work-order-materials" && ["quantity_used", "unit_cost"].includes(field))).map(field => {
             const dateFields = ["purchase_date", "warranty_expiry", "installation_date", "start_date", "end_date"];
             const numberFields = ["total_area", "number_of_floors", "construction_year", "floor_number", "area", "labor_cost", "material_cost", "contract_value", "quantity", "minimum_quantity", "unit_cost", "quantity_used"];
-            const type = field === "password" ? "password" : field === "email" ? "email" : dateFields.includes(field) ? "date" : field === "scheduled_start" || field === "scheduled_end" ? "datetime-local" : numberFields.includes(field) ? "number" : "text";
+            const type = field === "password" ? "password" : field === "email" ? "email" : dateFields.includes(field) ? "date" : ["scheduled_start", "scheduled_end", "actual_start", "actual_end"].includes(field) ? "datetime-local" : numberFields.includes(field) ? "number" : "text";
             const raw = editingRow[field];
             const value = raw === null || raw === undefined ? "" : type === "date" ? String(raw).slice(0, 10) : type === "datetime-local" ? String(raw).slice(0, 16) : String(raw);
             return <label key={field}>{labels[field] ?? field}<input name={field} type={type} defaultValue={field === "password" ? "" : value} step={numberFields.includes(field) ? "0.01" : undefined} placeholder={field === "password" ? "اتركه فارغاً دون تغيير كلمة المرور" : undefined} /></label>;
