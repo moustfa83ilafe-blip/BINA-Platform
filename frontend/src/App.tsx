@@ -129,7 +129,10 @@ export default function App() {
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [showNotifications, setShowNotifications] = useState(false);\n  const [attachmentTarget, setAttachmentTarget] = useState<{ type: string; id: string; label: string } | null>(null);\n  const [attachmentItems, setAttachmentItems] = useState<AttachmentItem[]>([]);\n  const [attachmentBusy, setAttachmentBusy] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [attachmentTarget, setAttachmentTarget] = useState<{ type: string; id: string; label: string } | null>(null);
+  const [attachmentItems, setAttachmentItems] = useState<AttachmentItem[]>([]);
+  const [attachmentBusy, setAttachmentBusy] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -177,7 +180,44 @@ export default function App() {
     catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديد الإشعارات كمقروءة"); }
   }
 
-  async function openAttachments(row: Record<string, unknown>) {\n    if (!row.id) return;\n    const typeMap: Record<string, string> = { buildings: "building", assets: "asset", maintenance: "maintenance", "work-orders": "work_order" };\n    const type = typeMap[active];\n    if (!type) return;\n    const target = { type, id: String(row.id), label: String(row.name_ar ?? row.title_ar ?? row.asset_code ?? row.building_code ?? row.request_number ?? row.work_order_number ?? row.id) };\n    setAttachmentTarget(target); setAttachmentBusy(true); setError("");\n    try { setAttachmentItems(await getAttachments(token, target.type, target.id)); }\n    catch (e) { setError(e instanceof Error ? e.message : "تعذر تحميل المرفقات"); setAttachmentItems([]); }\n    finally { setAttachmentBusy(false); }\n  }\n\n  async function uploadSelectedAttachment(event: ChangeEvent<HTMLInputElement>) {\n    const file = event.target.files?.[0];\n    if (!file || !attachmentTarget) return;\n    setAttachmentBusy(true); setError("");\n    try {\n      await uploadAttachment(token, attachmentTarget.type, attachmentTarget.id, file);\n      setAttachmentItems(await getAttachments(token, attachmentTarget.type, attachmentTarget.id));\n      setNotice("تم رفع المرفق بنجاح.");\n    } catch (e) { setError(e instanceof Error ? e.message : "تعذر رفع المرفق"); }\n    finally { setAttachmentBusy(false); event.target.value = ""; }\n  }\n\n  async function saveAttachment(item: AttachmentItem) {\n    try { const blob = await downloadAttachment(token, item.id); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = item.original_filename; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url); }\n    catch (e) { setError(e instanceof Error ? e.message : "تعذر تنزيل المرفق"); }\n  }\n\n  async function removeAttachment(item: AttachmentItem) {\n    if (!attachmentTarget || !window.confirm("هل تريد حذف هذا المرفق؟")) return;\n    setAttachmentBusy(true);\n    try { await deleteAttachment(token, item.id); setAttachmentItems(items => items.filter(entry => entry.id !== item.id)); setNotice("تم حذف المرفق."); }\n    catch (e) { setError(e instanceof Error ? e.message : "تعذر حذف المرفق"); }\n    finally { setAttachmentBusy(false); }\n  }\n\n  async function loadModule(key: ModuleKey, currentToken = token, currentProfile = profile) {
+  async function openAttachments(row: Record<string, unknown>) {
+    if (!row.id) return;
+    const typeMap: Record<string, string> = { buildings: "building", assets: "asset", maintenance: "maintenance", "work-orders": "work_order" };
+    const type = typeMap[active];
+    if (!type) return;
+    const target = { type, id: String(row.id), label: String(row.name_ar ?? row.title_ar ?? row.asset_code ?? row.building_code ?? row.request_number ?? row.work_order_number ?? row.id) };
+    setAttachmentTarget(target); setAttachmentBusy(true); setError("");
+    try { setAttachmentItems(await getAttachments(token, target.type, target.id)); }
+    catch (e) { setError(e instanceof Error ? e.message : "تعذر تحميل المرفقات"); setAttachmentItems([]); }
+    finally { setAttachmentBusy(false); }
+  }
+
+  async function uploadSelectedAttachment(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file || !attachmentTarget) return;
+    setAttachmentBusy(true); setError("");
+    try {
+      await uploadAttachment(token, attachmentTarget.type, attachmentTarget.id, file);
+      setAttachmentItems(await getAttachments(token, attachmentTarget.type, attachmentTarget.id));
+      setNotice("تم رفع المرفق بنجاح.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر رفع المرفق"); }
+    finally { setAttachmentBusy(false); event.target.value = ""; }
+  }
+
+  async function saveAttachment(item: AttachmentItem) {
+    try { const blob = await downloadAttachment(token, item.id); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = item.original_filename; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url); }
+    catch (e) { setError(e instanceof Error ? e.message : "تعذر تنزيل المرفق"); }
+  }
+
+  async function removeAttachment(item: AttachmentItem) {
+    if (!attachmentTarget || !window.confirm("هل تريد حذف هذا المرفق؟")) return;
+    setAttachmentBusy(true);
+    try { await deleteAttachment(token, item.id); setAttachmentItems(items => items.filter(entry => entry.id !== item.id)); setNotice("تم حذف المرفق."); }
+    catch (e) { setError(e instanceof Error ? e.message : "تعذر حذف المرفق"); }
+    finally { setAttachmentBusy(false); }
+  }
+
+  async function loadModule(key: ModuleKey, currentToken = token, currentProfile = profile) {
     if (!currentProfile) return;
     setActive(key); setLoading(true); setError(""); setNotice(""); setEditingRow(null); setShowCreate(false); setAttachmentTarget(null); setAttachmentItems([]);
     try { setRows(await getModuleData(currentToken, currentProfile.organization_id, key)); }
@@ -269,7 +309,9 @@ export default function App() {
 
   const canManage = profile?.role === "admin" || profile?.role === "manager";
   const canManageUsers = profile?.role === "admin" || profile?.role === "manager";
-  const canUploadAttachments = ["admin", "manager", "engineer", "technician"].includes(profile?.role ?? "");\n  const canViewAttachmentsActive = ["buildings", "assets", "maintenance", "work-orders"].includes(active);\n  const canCreateActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active)) || (profile?.role === "technician" && ["maintenance", "work-orders", "work-order-materials"].includes(active));
+  const canUploadAttachments = ["admin", "manager", "engineer", "technician"].includes(profile?.role ?? "");
+  const canViewAttachmentsActive = ["buildings", "assets", "maintenance", "work-orders"].includes(active);
+  const canCreateActive = canManage || (profile?.role === "engineer" && ["buildings", "spaces", "assets", "inventory", "maintenance", "work-orders", "work-order-materials"].includes(active)) || (profile?.role === "technician" && ["maintenance", "work-orders", "work-order-materials"].includes(active));
   const visibleModules = useMemo(() => modules.filter(m => !["users", "audit-logs"].includes(m.key) || canManageUsers), [canManageUsers]);
 
   if (!token || !profile) return (
