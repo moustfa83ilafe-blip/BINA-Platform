@@ -34,9 +34,10 @@ Sign in with the organization code, administrator email and password. Public reg
 - Arabic dashboard navigation, live operational KPI cards and data tables
 - Private notifications inbox with unread count and recipient-only read actions
 - Private attachments for buildings, assets, maintenance requests and work orders (PDF/PNG/JPG/WEBP, maximum 10 MB), with authenticated download and a persistent private Docker volume
+- Tenant-scoped CSV export for buildings, spaces, assets, maintenance, work orders, inventory, materials, contracts and authorized administration logs/users, with spreadsheet formula-injection protection
 - Private notification inbox with unread count, recipient-only listing, mark-as-read and mark-all-as-read actions
 
-The frontend provides create/list/edit workflows for the main operational records, user activation, contract status controls and permission-aware deletion. The API also provides validated tenant-scoped update and delete operations. Advanced reporting/export, external integrations and deeper business-specific workflows remain planned work. Notification and attachment APIs are integrated with the Arabic frontend and covered by backend integration tests.
+The frontend provides create/list/edit workflows for the main operational records, user activation, contract status controls and permission-aware deletion. The API also provides validated tenant-scoped update and delete operations. Advanced analytical reports, external integrations and deeper business-specific workflows remain planned work. Notification and attachment APIs are integrated with the Arabic frontend and covered by backend integration tests.
 
 ## CI and tests
 GitHub Actions runs Alembic migrations and backend tests against PostgreSQL 16, then builds and tests the React frontend. For local backend tests, use a disposable PostgreSQL database and set `DATABASE_URL` and `JWT_SECRET_KEY` before running:
