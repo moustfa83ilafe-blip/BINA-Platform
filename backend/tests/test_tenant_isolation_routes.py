@@ -98,6 +98,7 @@ def test_legacy_read_routes_remain_scoped_to_authenticated_tenant():
             organization_ids = [first.id, second.id]
             second_id = second.id
             second_order_id = second_order.id
+            second_item_id = second_item.id
             foreign_material_id = foreign_material.id
             email = manager.email
             first_code = first.code
@@ -149,7 +150,7 @@ def test_legacy_read_routes_remain_scoped_to_authenticated_tenant():
             json={
                 "organization_id": str(second_id),
                 "work_order_id": str(second_order_id),
-                "inventory_item_id": str(foreign_material_id),
+                "inventory_item_id": str(second_item_id),
                 "quantity_used": "1",
                 "unit_cost": "2",
             },
