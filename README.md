@@ -6,7 +6,7 @@ Integrated Facility Management Platform for organizations, buildings, spaces, as
 ## Committee presentation pack (Arabic, English and French)
 - [Arabic executive brief](docs/committee-brief-ar.md) · [English](docs/committee-brief-en.md) · [Français](docs/committee-brief-fr.md)
 - [Arabic demo guide and committee Q&A](docs/committee-demo-ar.md) · [English](docs/committee-demo-en.md) · [Français](docs/committee-demo-fr.md)
-- [Committee and production readiness checklist (Arabic)](docs/committee-readiness-checklist-ar.md)
+- Readiness checklist: [العربية](docs/committee-readiness-checklist-ar.md) · [English](docs/committee-readiness-checklist-en.md) · [Français](docs/committee-readiness-checklist-fr.md)
 
 These documents distinguish implemented features from planned integrations and production deployment prerequisites. Use fictional test data during demonstrations.
 
