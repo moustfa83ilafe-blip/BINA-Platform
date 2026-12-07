@@ -29,12 +29,12 @@ Therefore:
 1. Have an authorized adult create and manage the hosting account and review the provider's terms and any billing prompts. Do not share passwords, one-time codes, payment details, or secret environment values in chat.
 2. In Render, create a new Blueprint and connect the GitHub repository `moustfa83ilafe-blip/BINA-Platform`.
 3. Select the branch containing this Blueprint after its pull request is reviewed and merged.
-4. Review the resources before confirming creation. The database is free but temporary; do not approve any paid resource if the goal is a no-cost demo.
-5. Wait for the API and frontend deployments to finish. Check the API health endpoint:
+4. During Blueprint creation, provide three different temporary passwords for the secret variables `DEMO_NOOR_ADMIN_PASSWORD`, `DEMO_OFOQ_ADMIN_PASSWORD`, and `DEMO_RIYADA_ADMIN_PASSWORD`. Each must be at least 14 characters. Do not reuse personal passwords.
+5. Review the resources before confirming creation. The database is free but temporary; do not approve any paid resource if the goal is a no-cost demo.
+6. Wait for the API and frontend deployments to finish. Check the API health endpoint:
    `https://bina-demo-api.onrender.com/api/v1/health/ready`
-6. Open the frontend:
+7. Open the frontend:
    `https://bina-demo-ui.onrender.com`
-7. During Blueprint creation, provide three different temporary passwords for the secret variables `DEMO_NOOR_ADMIN_PASSWORD`, `DEMO_OFOQ_ADMIN_PASSWORD`, and `DEMO_RIYADA_ADMIN_PASSWORD`. Each must be at least 14 characters. Do not reuse personal passwords.
 8. The API's one-time initial deployment hook creates the fictional tenants and sample records. The login emails are `admin.noor@example.com`, `admin.ofouq@example.com`, and `admin.riyada@example.com`. The passwords are the ones entered into the secret prompts; they are not written to Git or printed in logs.
 9. Verify login, tenant isolation, role permissions, and CRUD workflows for each tenant before recording. If the initial hook fails, inspect the deployment logs and fix the cause before attempting a controlled rerun; do not manually create duplicate records.
 10. Capture the Arabic, English, and French walkthroughs from the working demo, and label the environment and records as fictional demonstration data.
