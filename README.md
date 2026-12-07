@@ -164,3 +164,10 @@ Keep the database dump and uploads archive from the same backup timestamp togeth
 - [ ] Complete an independent security review and user acceptance test before real operational data is entered.
 
 **Deployment status:** production configuration and runbooks are prepared in the repository, but BINA is not deployed to a live server yet. A real domain, VPS access and a reviewed non-draft release are required to complete the live deployment. Do not put server passwords, private keys or production secrets into GitHub files or chat.
+
+
+## Temporary demo deployment
+
+- Render Blueprint (temporary demo only): [`render.yaml`](render.yaml)
+- Deployment and free-tier limitations: [Render demo deployment guide](docs/render-demo-deployment.md)
+- Trilingual video scripts: [العربية](docs/demo-video-script-ar.md) · [English](docs/demo-video-script-en.md) · [Français](docs/demo-video-script-fr.md)
