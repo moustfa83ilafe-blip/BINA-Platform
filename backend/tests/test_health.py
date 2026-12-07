@@ -20,3 +20,4 @@ def test_user_and_contract_routes_are_registered():
     schema = client.get("/openapi.json").json()
     assert "/api/v1/users/" in schema["paths"]
     assert "/api/v1/contracts/" in schema["paths"]
+    assert "/api/v1/records/{resource}/{record_id}" in schema["paths"]
