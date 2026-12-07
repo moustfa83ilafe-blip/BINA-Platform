@@ -7,7 +7,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    dockerCommand: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"
+    # The Dockerfile CMD handles migrations and starts Uvicorn on Render's PORT.
     healthCheckPath: /api/v1/health/ready
     initialDeployHook: python scripts/seed_demo.py
     autoDeployTrigger: off
@@ -29,7 +29,7 @@ services:
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
         value: 30
       - key: CORS_ORIGINS
-        value: https://bina-demo-ui.onrender.com
+        value: https://bina-demo-ui-w6ym.onrender.com
       - key: ALLOW_PUBLIC_REGISTRATION
         value: false
       - key: DEMO_SEED_CONFIRM
@@ -50,7 +50,7 @@ services:
     autoDeployTrigger: off
     envVars:
       - key: VITE_API_URL
-        value: https://bina-demo-api.onrender.com/api/v1
+        value: https://bina-demo-api-w6ym.onrender.com/api/v1
     routes:
       - type: rewrite
         source: /*
@@ -67,7 +67,7 @@ services:
         value: strict-origin-when-cross-origin
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://bina-demo-api.onrender.com"
+        value: "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://bina-demo-api-w6ym.onrender.com"
       - path: /*
         name: Strict-Transport-Security
         value: max-age=31536000; includeSubDomains
