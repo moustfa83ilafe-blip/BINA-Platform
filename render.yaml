@@ -1,0 +1,66 @@
+services:
+  - type: web
+    name: bina-demo-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"
+    healthCheckPath: /api/v1/health/ready
+    autoDeployTrigger: off
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: APP_NAME
+        value: BINA Demo API
+      - key: APP_VERSION
+        value: 1.0.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bina-demo-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: 30
+      - key: CORS_ORIGINS
+        value: https://bina-demo-ui.onrender.com
+      - key: ALLOW_PUBLIC_REGISTRATION
+        value: false
+
+  - type: web
+    name: bina-demo-ui
+    runtime: static
+    buildCommand: npm install --legacy-peer-deps --no-audit --no-fund && npm run build
+    staticPublishPath: ./dist
+    rootDir: frontend
+    autoDeployTrigger: off
+    envVars:
+      - key: VITE_API_URL
+        value: https://bina-demo-api.onrender.com/api/v1
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+
+databases:
+  - name: bina-demo-db
+    databaseName: bina_demo
+    user: bina_demo_user
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
