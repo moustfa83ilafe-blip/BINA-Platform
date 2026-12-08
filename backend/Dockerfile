@@ -19,4 +19,4 @@ COPY --chown=bina:bina alembic.ini .
 
 USER 10001:10001
 EXPOSE 10000
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
+CMD ["sh", "-c", "alembic upgrade head && python scripts/seed_demo.py && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
