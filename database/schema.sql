@@ -313,6 +313,9 @@ CREATE TABLE bina.work_orders (
     CONSTRAINT chk_work_orders_material_cost
         CHECK (material_cost >= 0),
 
+    CONSTRAINT chk_work_orders_additional_material_cost
+        CHECK (additional_material_cost >= 0),
+
     CONSTRAINT chk_work_orders_scheduled_dates
         CHECK (
             scheduled_start IS NULL

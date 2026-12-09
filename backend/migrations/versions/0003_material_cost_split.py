@@ -46,6 +46,12 @@ def upgrade() -> None:
               AND wom.organization_id = wo.organization_id
         ), 0)
     """)
+    op.create_check_constraint(
+        "chk_work_orders_additional_material_cost",
+        "work_orders",
+        "additional_material_cost >= 0",
+        schema="bina",
+    )
 
 
 def downgrade() -> None:
