@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.database import get_db
-from app.dependencies import require_roles
+from app.dependencies import get_current_user, require_roles
 from app.models import User, WorkOrder
 from app.notification_service import notify_users
 from app.schemas.work_order import (
@@ -76,8 +76,11 @@ def create_work_order(
 def get_work_orders(
     organization_id: UUID,
     building_id: UUID | None = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
+    if organization_id != user.organization_id:
+        raise HTTPException(status_code=403, detail="Cross-organization access is not allowed")
     query = db.query(WorkOrder).filter(
         WorkOrder.organization_id == organization_id
     )
@@ -99,8 +102,11 @@ def get_work_orders(
 def get_work_order(
     work_order_id: UUID,
     organization_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
+    if organization_id != user.organization_id:
+        raise HTTPException(status_code=403, detail="Cross-organization access is not allowed")
     work_order = db.query(WorkOrder).filter(
         WorkOrder.id == work_order_id,
         WorkOrder.organization_id == organization_id
