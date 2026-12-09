@@ -13,16 +13,24 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "work_orders",
-        sa.Column(
-            "additional_material_cost",
-            sa.Numeric(14, 2),
-            nullable=False,
-            server_default=sa.text("0"),
-        ),
-        schema="bina",
-    )
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
+    columns = {column["name"] for column in inspector.get_columns("work_orders", schema="bina")}
+
+    # The initial baseline builds tables from current ORM metadata, so on a
+    # fresh database this column may already exist before this revision runs.
+    if "additional_material_cost" not in columns:
+        op.add_column(
+            "work_orders",
+            sa.Column(
+                "additional_material_cost",
+                sa.Numeric(14, 2),
+                nullable=False,
+                server_default=sa.text("0"),
+            ),
+            schema="bina",
+        )
+
     # Preserve existing totals: the part not explained by itemized inventory
     # rows is carried forward as a separately reviewable manual amount.
     op.execute("""
@@ -46,12 +54,18 @@ def upgrade() -> None:
               AND wom.organization_id = wo.organization_id
         ), 0)
     """)
-    op.create_check_constraint(
-        "chk_work_orders_additional_material_cost",
-        "work_orders",
-        "additional_material_cost >= 0",
-        schema="bina",
-    )
+
+    constraints = {
+        constraint["name"]
+        for constraint in inspector.get_check_constraints("work_orders", schema="bina")
+    }
+    if "chk_work_orders_additional_material_cost" not in constraints:
+        op.create_check_constraint(
+            "chk_work_orders_additional_material_cost",
+            "work_orders",
+            "additional_material_cost >= 0",
+            schema="bina",
+        )
 
 
 def downgrade() -> None:
