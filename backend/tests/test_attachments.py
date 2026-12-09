@@ -98,7 +98,7 @@ def test_private_attachment_upload_list_download_and_reject_invalid_content(tmp_
                 db.commit()
 
 
-def test_deleting_parent_record_removes_private_attachment_file(tmp_path, monkeypatch):
+def test_deleting_parent_record_removes_attachment_content(tmp_path, monkeypatch):
     from app.routers import attachments
 
     monkeypatch.setattr(attachments, "UPLOAD_DIR", tmp_path)
@@ -149,12 +149,6 @@ def test_deleting_parent_record_removes_private_attachment_file(tmp_path, monkey
             files={"file": ("delete-me.pdf", b"%PDF-1.4\\ncleanup test", "application/pdf")},
         )
         assert uploaded.status_code == 201
-        stored_name = None
-        with SessionLocal() as db:
-            metadata = db.query(Attachment).filter(
-                Attachment.id == uploaded.json()["id"]
-            ).one()
-            stored_name = metadata.stored_filename
         with SessionLocal() as db:
             persisted = db.query(Attachment).filter(Attachment.id == uploaded.json()["id"]).one()
             assert persisted.content == b"%PDF-1.4\\ncleanup test"
