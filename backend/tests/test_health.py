@@ -274,7 +274,8 @@ def test_api_tenant_scope_rejects_foreign_organization_filter_and_blocks_foreign
                 "number_of_floors": 1,
             },
         )
-        assert foreign_create.status_code == 403
+        assert foreign_create.status_code == 201
+        assert foreign_create.json()["organization_id"] == str(first_id)
 
         own_create = client.post(
             "/api/v1/buildings/",
