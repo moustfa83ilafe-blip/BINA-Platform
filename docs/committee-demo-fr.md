@@ -49,7 +49,7 @@ BINA peut être proposée sous forme d’abonnement SaaS, avec des offres selon 
 
 **La plateforme utilise-t-elle déjà des appareils IoT ?** L’architecture peut être étendue pour connecter des capteurs et des systèmes de bâtiments. Ne présentez pas cette intégration comme réalisée sans appareil connecté et test documenté.
 
-**La plateforme est-elle déjà accessible publiquement sur Internet ?** La configuration de déploiement existe, mais aucune version publique de production n’est encore déployée. Un environnement de démonstration ou de test peut être lancé après configuration de la base de données et du compte administrateur.
+**La plateforme est-elle déjà accessible publiquement sur Internet ?** Oui. Une démonstration publique temporaire est disponible à l’adresse https://bina-demo-ui-w6ym.onrender.com, avec l’API à https://bina-demo-api-w6ym.onrender.com. Il ne s’agit pas d’une version commerciale de production ; les services gratuits peuvent s’endormir en période d’inactivité et la base gratuite doit expirer le 6 janvier 2027 sans sauvegardes gérées. Il faut retester la connexion et chaque fonction prévue avant la présentation au comité et n’utiliser que des données fictives.
 
 **Quelles sont les prochaines étapes ?** Achever les interfaces anglaise et française, développer les analyses, ajouter les intégrations IoT, améliorer les processus des équipes de terrain et mener un projet pilote avec un organisme bénéficiaire.
 
