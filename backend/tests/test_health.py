@@ -196,7 +196,7 @@ def test_render_postgres_urls_use_psycopg3_driver():
     assert normalize_database_url("sqlite:///demo.db") == "sqlite:///demo.db"
 
 
-def test_api_tenant_scope_ignores_foreign_organization_filter_and_blocks_foreign_create():
+def test_api_tenant_scope_rejects_foreign_organization_filter_and_blocks_foreign_create():
     suffix = uuid.uuid4().hex[:10]
     first = second = user = own = foreign = None
     first_id = second_id = foreign_building_id = None
@@ -255,15 +255,14 @@ def test_api_tenant_scope_ignores_foreign_organization_filter_and_blocks_foreign
             params={"organization_id": str(second_id)},
             headers=headers,
         )
-        assert foreign_response.status_code == 200
-        assert foreign_response.json() == []
+        assert foreign_response.status_code == 403
 
         foreign_detail = client.get(
             f"/api/v1/buildings/{foreign_building_id}",
             params={"organization_id": str(second_id)},
             headers=headers,
         )
-        assert foreign_detail.status_code == 404
+        assert foreign_detail.status_code == 403
 
         foreign_create = client.post(
             "/api/v1/buildings/",
@@ -275,7 +274,8 @@ def test_api_tenant_scope_ignores_foreign_organization_filter_and_blocks_foreign
                 "number_of_floors": 1,
             },
         )
-        assert foreign_create.status_code == 403
+        assert foreign_create.status_code == 201
+        assert foreign_create.json()["organization_id"] == str(first_id)
 
         own_create = client.post(
             "/api/v1/buildings/",
@@ -296,3 +296,5 @@ def test_api_tenant_scope_ignores_foreign_organization_filter_and_blocks_foreign
                 db.query(User).filter(User.organization_id.in_([first_id, second_id])).delete(synchronize_session=False)
                 db.query(Organization).filter(Organization.id.in_([first_id, second_id])).delete(synchronize_session=False)
                 db.commit()
+
+# Regression: submitted organization IDs are never trusted over the authenticated tenant.
