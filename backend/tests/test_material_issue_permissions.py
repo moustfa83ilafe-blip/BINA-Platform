@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.database import SessionLocal
 from app.main import app
-from app.models import AuditLog, Building, InventoryItem, Organization, User, WorkOrder
+from app.models import AuditLog, Building, InventoryItem, Organization, User, WorkOrder, WorkOrderMaterial
 from app.security import hash_password
 
 client = TestClient(app)
@@ -64,7 +64,7 @@ def test_staff_and_viewer_cannot_issue_work_order_materials():
                 building_id=building.id,
                 work_order_number=f"MAT-WO-{suffix}",
                 title_ar="اختبار صلاحيات صرف المواد",
-                work_type="corrective",
+                work_type="inspection",
                 status="pending",
             )
             db.add_all([inventory, order])
@@ -105,7 +105,6 @@ def test_staff_and_viewer_cannot_issue_work_order_materials():
             assert db.query(WorkOrder).filter(
                 WorkOrder.id == work_order_id
             ).one().material_cost == 0
-            from app.models import WorkOrderMaterial
             assert db.query(WorkOrderMaterial).filter(
                 WorkOrderMaterial.work_order_id == work_order_id
             ).count() == 0
