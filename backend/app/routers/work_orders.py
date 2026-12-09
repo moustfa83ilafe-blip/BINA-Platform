@@ -32,6 +32,7 @@ def create_work_order(
 ):
     values = data.model_dump()
     values["organization_id"] = user.organization_id
+    values["material_cost"] = values.get("additional_material_cost", 0)
     work_order = WorkOrder(**values)
 
     db.add(work_order)

@@ -94,6 +94,7 @@ def test_material_usage_deducts_stock_and_reverses_on_edit_and_delete():
             order = db.query(WorkOrder).filter(WorkOrder.id == work_order_id).one()
             assert item.quantity == Decimal("6.00")
             assert order.material_cost == Decimal("10.00")
+            assert order.additional_material_cost == Decimal("0.00")
 
         insufficient = dict(payload, quantity_used="7")
         rejected = client.post("/api/v1/work-order-materials/", headers=headers, json=insufficient)
@@ -110,6 +111,7 @@ def test_material_usage_deducts_stock_and_reverses_on_edit_and_delete():
             order = db.query(WorkOrder).filter(WorkOrder.id == work_order_id).one()
             assert item.quantity == Decimal("5.00")
             assert order.material_cost == Decimal("12.50")
+            assert order.additional_material_cost == Decimal("0.00")
 
         deleted = client.delete(
             f"/api/v1/records/work-order-materials/{material_id}",
@@ -121,6 +123,7 @@ def test_material_usage_deducts_stock_and_reverses_on_edit_and_delete():
             order = db.query(WorkOrder).filter(WorkOrder.id == work_order_id).one()
             assert item.quantity == Decimal("10.00")
             assert order.material_cost == Decimal("0.00")
+            assert order.additional_material_cost == Decimal("0.00")
             assert db.query(WorkOrderMaterial).filter(
                 WorkOrderMaterial.id == material_id
             ).first() is None
