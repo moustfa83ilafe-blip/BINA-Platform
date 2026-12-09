@@ -2,10 +2,11 @@ import hashlib
 import os
 import re
 from pathlib import Path
+from urllib.parse import quote
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -16,6 +17,7 @@ from app.schemas.attachment import AttachmentResponse
 router = APIRouter(prefix="/attachments", tags=["Attachments"])
 
 MAX_FILE_SIZE = 10 * 1024 * 1024
+# Retained for backwards-compatible test fixtures; uploads are stored in PostgreSQL.
 UPLOAD_DIR = Path(os.getenv("BINA_UPLOAD_DIR", "/app/private_uploads"))
 ALLOWED_TYPES = {
     ".pdf": ("application/pdf", lambda b: b.startswith(b"%PDF-")),
@@ -84,21 +86,17 @@ async def upload_attachment(
     if not signature_check(content):
         raise HTTPException(status_code=415, detail="File content does not match its allowed file type")
 
-    stored_name = f"{uuid4().hex}{extension}"
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    destination = UPLOAD_DIR / stored_name
-    destination.write_bytes(content)
-
     attachment = Attachment(
         organization_id=user.organization_id,
         uploaded_by=user.id,
         entity_type=entity_type,
         entity_id=entity_id,
         original_filename=_safe_display_name(file.filename or "attachment"),
-        stored_filename=stored_name,
+        stored_filename=f"{uuid4().hex}{extension}",
         content_type=expected_type,
         file_size=len(content),
         sha256=hashlib.sha256(content).hexdigest(),
+        content=content,
     )
     db.add(attachment)
     try:
@@ -106,7 +104,6 @@ async def upload_attachment(
         db.refresh(attachment)
     except Exception:
         db.rollback()
-        destination.unlink(missing_ok=True)
         raise
     return attachment
 
@@ -149,15 +146,19 @@ def download_attachment(
         ).first()
         if assigned_order is None:
             raise HTTPException(status_code=404, detail="Attachment not found")
-    path = UPLOAD_DIR / attachment.stored_filename
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail="Stored file is unavailable")
-    return FileResponse(
-        path,
+    if attachment.content is None:
+        raise HTTPException(status_code=410, detail="Legacy attachment bytes are unavailable; upload the file again")
+    if len(attachment.content) != attachment.file_size or hashlib.sha256(attachment.content).hexdigest() != attachment.sha256:
+        raise HTTPException(status_code=500, detail="Stored attachment integrity check failed")
+    filename = quote(attachment.original_filename, safe="")
+    return Response(
+        content=attachment.content,
         media_type=attachment.content_type,
-        filename=attachment.original_filename,
-        content_disposition_type="attachment",
-        headers={"X-Content-Type-Options": "nosniff"},
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{filename}",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
     )
 
 
@@ -185,8 +186,6 @@ def delete_attachment(
         ).first()
         if assigned_order is None:
             raise HTTPException(status_code=404, detail="Attachment not found")
-    path = UPLOAD_DIR / attachment.stored_filename
     db.delete(attachment)
     db.commit()
-    path.unlink(missing_ok=True)
     return None
