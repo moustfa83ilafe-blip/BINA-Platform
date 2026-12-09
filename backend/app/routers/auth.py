@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import text
@@ -25,7 +26,15 @@ def _login_key(data: LoginRequest, request: Request) -> str:
         str(data.username).strip().lower(),
         client_ip,
     ))
-    return hashlib.sha256(identity.encode("utf-8")).hexdigest()
+    return hmac.new(settings.jwt_secret_key.encode("utf-8"), identity.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def _prune_expired_login_attempts(db: Session) -> None:
+    db.execute(text("""
+        DELETE FROM bina.login_attempts
+        WHERE window_started_at < NOW() - INTERVAL '24 hours'
+    """))
+    db.commit()
 
 
 def _login_is_blocked(db: Session, key_hash: str) -> bool:
@@ -87,6 +96,7 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
 @router.post("/login", response_model=TokenResponse)
 def login(data: LoginRequest, request: Request, db: Session = Depends(get_db)):
     key_hash = _login_key(data, request)
+    _prune_expired_login_attempts(db)
     if _login_is_blocked(db, key_hash):
         raise HTTPException(
             status_code=429,
