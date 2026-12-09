@@ -124,25 +124,23 @@ def test_legacy_read_routes_remain_scoped_to_authenticated_tenant():
         work_orders = client.get(
             f"/api/v1/work-orders/?organization_id={second_id}", headers=headers
         )
-        assert work_orders.status_code == 200
-        assert work_orders.json() == []
+        assert work_orders.status_code == 403
         foreign_order = client.get(
             f"/api/v1/work-orders/{second_order_id}?organization_id={second_id}",
             headers=headers,
         )
-        assert foreign_order.status_code == 404
+        assert foreign_order.status_code == 403
 
         materials = client.get(
             f"/api/v1/work-order-materials/?organization_id={second_id}",
             headers=headers,
         )
-        assert materials.status_code == 200
-        assert materials.json() == []
+        assert materials.status_code == 403
         foreign_material = client.get(
             f"/api/v1/work-order-materials/{foreign_material_id}?organization_id={second_id}",
             headers=headers,
         )
-        assert foreign_material.status_code == 404
+        assert foreign_material.status_code == 403
 
         cross_tenant_material = client.post(
             "/api/v1/work-order-materials/",

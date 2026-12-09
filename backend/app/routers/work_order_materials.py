@@ -84,8 +84,11 @@ def create_material(
 def get_materials(
     organization_id: UUID,
     work_order_id: UUID | None = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
+    if organization_id != user.organization_id:
+        raise HTTPException(status_code=403, detail="Cross-organization access is not allowed")
     query = db.query(WorkOrderMaterial).filter(
         WorkOrderMaterial.organization_id == organization_id
     )
@@ -105,8 +108,11 @@ def get_materials(
 def get_material(
     material_id: UUID,
     organization_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
+    if organization_id != user.organization_id:
+        raise HTTPException(status_code=403, detail="Cross-organization access is not allowed")
     material = db.query(WorkOrderMaterial).filter(
         WorkOrderMaterial.id == material_id,
         WorkOrderMaterial.organization_id == organization_id
