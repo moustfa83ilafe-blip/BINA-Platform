@@ -200,13 +200,14 @@ def test_core_module_routes_reject_cross_tenant_reads_and_spoofed_writes():
             db.add_all([manager, building_a, building_b])
             db.flush()
             space_b = BuildingSpace(building_id=building_b.id, space_code=f"SPACE-{suffix}", name_ar="مساحة ب")
+            space_a = BuildingSpace(building_id=building_a.id, space_code=f"SPACE-A-{suffix}", name_ar="مساحة أ")
             asset_b = Asset(organization_id=second.id, building_id=building_b.id, asset_code=f"ASSET-{suffix}", name_ar="أصل ب")
             item_b = InventoryItem(organization_id=second.id, item_code=f"INV-{suffix}", name_ar="صنف ب", quantity=Decimal("4"), minimum_quantity=Decimal("1"), unit_cost=Decimal("3"))
             request_b = MaintenanceRequest(
                 organization_id=second.id, building_id=building_b.id, requester_id=manager.id,
                 request_number=f"REQ-{suffix}", title_ar="طلب ب",
             )
-            db.add_all([space_b, asset_b, item_b])
+            db.add_all([space_a, space_b, asset_b, item_b])
             db.flush()
             # Use a requester belonging to the second tenant for a valid foreign fixture.
             requester_b = User(
@@ -229,6 +230,7 @@ def test_core_module_routes_reject_cross_tenant_reads_and_spoofed_writes():
                 "maintenance": request_b.id,
             }
             first_building_id = building_a.id
+            first_space_id = space_a.id
 
         login = client.post("/api/v1/auth/login", json={
             "organization_code": first_code, "username": email,
@@ -287,6 +289,24 @@ def test_core_module_routes_reject_cross_tenant_reads_and_spoofed_writes():
             json={"building_id": str(first_building_id), "space_code": f"BAD-SPACE-{suffix}", "name_ar": "مساحة غير مسموحة"},
         )
         assert cross_space.status_code == 403
+
+        # An owned space cannot be moved into another organization's building.
+        cross_tenant_space_move = client.put(
+            f"/api/v1/records/spaces/{first_space_id}",
+            headers=headers,
+            json={
+                "building_id": str(foreign_ids["building"]),
+                "parent_space_id": None,
+                "space_code": f"SPACE-A-{suffix}",
+                "name_ar": "مساحة أ",
+                "name_en": None,
+                "name_fr": None,
+                "space_type": None,
+                "floor_number": None,
+                "area": None,
+            },
+        )
+        assert cross_tenant_space_move.status_code == 404, cross_tenant_space_move.text
     finally:
         if organization_ids:
             with SessionLocal() as db:
