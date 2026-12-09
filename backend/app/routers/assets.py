@@ -22,13 +22,17 @@ def create_asset(
         raise HTTPException(status_code=403, detail="Your role cannot create assets")
     values = data.model_dump()
     values["organization_id"] = user.organization_id
-    building = db.query(Building).filter(
-        Building.id == values["building_id"],
-        Building.organization_id == user.organization_id,
-    ).first()
-    if building is None:
-        raise HTTPException(status_code=404, detail="Building not found in this organization")
+    building = None
+    if values.get("building_id") is not None:
+        building = db.query(Building).filter(
+            Building.id == values["building_id"],
+            Building.organization_id == user.organization_id,
+        ).first()
+        if building is None:
+            raise HTTPException(status_code=404, detail="Building not found in this organization")
     if values.get("space_id") is not None:
+        if building is None:
+            raise HTTPException(status_code=422, detail="A building is required when an asset is assigned to a space")
         space = db.query(BuildingSpace).filter(
             BuildingSpace.id == values["space_id"],
             BuildingSpace.building_id == building.id,
