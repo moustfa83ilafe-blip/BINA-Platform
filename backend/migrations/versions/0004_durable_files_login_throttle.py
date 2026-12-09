@@ -6,7 +6,7 @@ Revises: 0003_material_cost_split
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0004_durable_files_login_throttle"
+revision = "0004_files_login_throttle"
 down_revision = "0003_material_cost_split"
 branch_labels = None
 depends_on = None
