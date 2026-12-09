@@ -173,6 +173,14 @@ const translations: Record<string, { en: string; fr: string }> = {
     "en": "Unit Cost",
     "fr": "Coût unitaire"
   },
+  "إجمالي تكلفة المواد": {
+    "en": "Total Material Cost",
+    "fr": "Coût total des matériaux"
+  },
+  "تكلفة مواد إضافية (يدوية)": {
+    "en": "Additional Manual Material Cost",
+    "fr": "Coût supplémentaire des matériaux (manuel)"
+  },
   "رقم العقد": {
     "en": "Contract Number",
     "fr": "N° de contrat"
