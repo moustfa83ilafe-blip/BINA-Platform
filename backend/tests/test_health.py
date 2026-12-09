@@ -296,3 +296,5 @@ def test_api_tenant_scope_rejects_foreign_organization_filter_and_blocks_foreign
                 db.query(User).filter(User.organization_id.in_([first_id, second_id])).delete(synchronize_session=False)
                 db.query(Organization).filter(Organization.id.in_([first_id, second_id])).delete(synchronize_session=False)
                 db.commit()
+
+# Regression: submitted organization IDs are never trusted over the authenticated tenant.
