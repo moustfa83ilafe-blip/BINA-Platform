@@ -29,7 +29,7 @@ Facility owners and operators need a unified view of their facilities and assets
 React/TypeScript frontend, FastAPI services, PostgreSQL database, JWT authentication, Alembic migrations, CI tests and Docker containers. The current user interface is Arabic with right-to-left layout.
 
 ## Current status
-The repository contains a functional application, operational modules and automated tests. A previous GitHub Actions run passed backend, frontend and container checks; the latest documentation-triggered run was cancelled and should not be described as a successful run. No public production deployment has been completed. A production launch still requires hosting, a domain, secure environment configuration, acceptance testing and an independent security review.
+The repository contains a functional application, operational modules and automated tests. A previous GitHub Actions run passed backend, frontend and container checks; a later documentation-triggered run was cancelled and must not be described as a successful run. A temporary public demo is currently hosted on Render: frontend https://bina-demo-ui-w6ym.onrender.com and API readiness https://bina-demo-api-w6ym.onrender.com/api/v1/health/ready. This is a test/demo environment, not a commercial production release. Its free PostgreSQL database is scheduled to expire on 6 January 2027 and has no managed backups. A production launch still requires durable hosting, a domain, secure environment configuration, acceptance testing and an independent security review.
 
 ## Roadmap
 - Complete English and French user interfaces.
