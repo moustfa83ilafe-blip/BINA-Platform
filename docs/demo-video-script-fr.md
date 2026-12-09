@@ -6,15 +6,15 @@
 
 ## Objectif
 
-Présenter un parcours opérationnel de gestion des installations et le fonctionnement multi-organisations et multilingue. La vidéo doit être enregistrée à partir de l’application réellement exécutée. Ne pas fabriquer d’écrans ni suggérer de déploiements chez de vrais clients.
+Présenter un parcours opérationnel de gestion des installations et décrire précisément la version actuelle. La vidéo doit être enregistrée à partir de l’application réellement exécutée. L’interface intégrée est actuellement en arabe ; une narration ou des sous-titres en anglais/français peuvent l’accompagner, sans laisser entendre que les interfaces traduites sont déjà disponibles. Ne pas fabriquer d’écrans ni suggérer de déploiements chez de vrais clients.
 
 ## Préparation de l’enregistrement
 
-- Utiliser un environnement de démonstration isolé avec des données entièrement fictives.
-- Préparer trois organisations : Noor Facilities, Ofouq Services et Riyada Properties. Codes proposés : NOOR-DEMO, OFOQ-DEMO et RIYADA-DEMO.
-- Créer un compte administrateur distinct pour chaque organisation. Ne montrer un compte opérateur de plateforme que si ce rôle existe et a été testé.
-- Ajouter au minimum un bâtiment, un équipement, une demande de maintenance, un ordre de travail et un article de stock par organisation.
-- Vérifier la connexion, les autorisations et l’isolation des données entre organisations avant le tournage.
+- Ouvrir à l’avance la démonstration temporaire à l’adresse https://bina-demo-ui-w6ym.onrender.com ; les services Render gratuits peuvent nécessiter un délai de réveil après une période d’inactivité.
+- Utiliser uniquement des données fictives. Ne saisir aucune donnée personnelle ou réelle concernant des installations.
+- Trois organisations de démonstration existent dans la base actuelle. Vérifier les comptes disponibles pour chacune avant le tournage et ne présenter que les parcours réellement testés.
+- Vérifier la connexion, les autorisations et l’isolation entre organisations dans un environnement de test adapté. Éviter les modifications destructives inutiles sur les données partagées de démonstration.
+- La base PostgreSQL gratuite est temporaire, doit expirer le 6 janvier 2027 et ne dispose pas de sauvegardes gérées. Ne pas y stocker de fichiers importants ni prétendre qu’une procédure de sauvegarde/restauration a été testée.
 - Ne jamais afficher de mots de passe, variables d’environnement, notifications personnelles ou données réelles de clients.
 - Enregistrer en format paysage 1080p avec un zoom lisible.
 
@@ -26,11 +26,11 @@ Présenter un parcours opérationnel de gestion des installations et le fonction
 **Narration :**  
 « BINA est une plateforme intégrée de gestion des installations. Elle rassemble les bâtiments, les espaces, les équipements, la maintenance, les ordres de travail, les stocks et les contrats dans un espace numérique unique, afin d’aider les organisations à coordonner leurs opérations et à prendre des décisions éclairées. »
 
-### Séquence 2 — Connexion et langues (0:35–1:10)
-**À l’écran :** page de connexion ; passage entre l’arabe, l’anglais et le français ; connexion avec un compte de démonstration.
+### Séquence 2 — Connexion et interface actuelle (0:35–1:10)
+**À l’écran :** page de connexion et interface actuelle en arabe ; connexion avec un compte de démonstration.
 
 **Narration :**  
-« BINA prend en charge l’arabe, l’anglais et le français, avec une orientation d’interface adaptée à chaque langue. Chaque utilisateur accède uniquement aux fonctions et aux données autorisées par son rôle. »
+« L’interface actuelle de BINA est en arabe et intègre une gestion des accès selon les rôles. Les supports de présentation en anglais et en français sont en préparation ; l’achèvement de ces deux interfaces dans l’application fait partie de la feuille de route. »
 
 ### Séquence 3 — Première organisation (1:10–2:00)
 **À l’écran :** tableau de bord de Noor Facilities, liste des bâtiments, détails d’un bâtiment et espaces.
@@ -63,10 +63,10 @@ Présenter un parcours opérationnel de gestion des installations et le fonction
 « La plateforme comprend la gestion des utilisateurs et des rôles, un journal des opérations prises en charge, ainsi que l’export de données opérationnelles selon les autorisations. »
 
 ### Séquence 8 — Conclusion (6:35–7:15)
-**À l’écran :** les trois langues et le titre BINA.
+**À l’écran :** interface actuelle en arabe et titre BINA, avec une diapositive finale trilingue si nécessaire.
 
 **Narration :**  
-« BINA constitue une base pour une gestion plus intégrée des installations et vise à accompagner plusieurs organisations. Cette présentation est une démonstration utilisant des données fictives. Une exploitation institutionnelle continue nécessite encore la validation des tests d’acceptation, la revue de sécurité, l’hébergement et les procédures de sauvegarde. »
+« BINA constitue une base pour une gestion plus intégrée des installations et vise à accompagner plusieurs organisations. Cette présentation est une démonstration temporaire utilisant des données fictives, et non un service permanent de production. Une exploitation institutionnelle continue nécessite encore la validation des tests d’acceptation, la revue de sécurité, un hébergement durable et des procédures de sauvegarde testées. »
 
 ## Contrôle qualité final
 
@@ -75,9 +75,9 @@ Présenter un parcours opérationnel de gestion des installations et le fonction
 - [ ] Les trois organisations ont été testées avec des comptes distincts.
 - [ ] L’accès croisé aux données a été testé et refusé.
 - [ ] Les noms, chiffres et dates affichés ont été vérifiés.
-- [ ] Les versions arabe, anglaise et française — ou les pistes audio et sous-titres correspondants — sont prêtes.
+- [ ] L’interface filmée correspond bien à la version actuelle en arabe ; les narrations ou sous-titres en anglais/français ne laissent pas entendre que l’application est déjà traduite.
 - [ ] La diapositive finale précise que les données sont fictives et qu’il s’agit d’une démonstration, non d’un hébergement de production permanent.
 
 ## Note de précision
 
-Présenter la vidéo comme une « démonstration multi-organisations avec des données fictives », et non comme un déploiement en direct dans de vraies institutions. Ne présenter que les fonctions vérifiées dans l’application exécutée.
+Présenter la vidéo comme une « démonstration temporaire multi-organisations avec des données fictives », et non comme un déploiement de production dans de vraies institutions. L’interface intégrée actuelle est en arabe ; une narration ou des sous-titres anglais/français ne signifient pas que ces traductions sont achevées. Ne présenter que les fonctions vérifiées dans l’application exécutée.

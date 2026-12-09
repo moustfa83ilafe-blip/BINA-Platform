@@ -6,15 +6,15 @@
 
 ## Purpose
 
-Demonstrate an end-to-end facility-management workflow and the multi-organization, multilingual concept. Record the actual running application. Do not fabricate screens or imply real customer deployments.
+Demonstrate an end-to-end facility-management workflow and accurately describe the current release. Record the actual running application. The in-app interface is currently Arabic; English and French narration/subtitles may accompany it, but must not imply that translated UI is already implemented. Do not fabricate screens or imply real customer deployments.
 
 ## Recording preparation
 
-- Use an isolated demo environment and fictional data only.
-- Prepare three demo tenants: Noor Facilities, Ofouq Services, and Riyada Properties. Suggested codes: NOOR-DEMO, OFOQ-DEMO, RIYADA-DEMO.
-- Create a separate administrator account for each tenant. Show a platform-operator account only if that role exists and has been tested.
-- Add at least one building, asset, maintenance request, work order, and inventory item per tenant.
-- Verify login, role permissions, and cross-tenant isolation before recording.
+- Open the temporary demo at https://bina-demo-ui-w6ym.onrender.com in advance; free Render services may need time to wake after inactivity.
+- Use fictional data only. Do not enter real personal or facility information.
+- Three demo organizations exist in the current database. Verify the available account for each organization before recording; show only workflows that you have actually tested.
+- Verify login, role permissions, and cross-tenant isolation in a suitable test environment. Avoid unnecessary destructive changes to shared demo records.
+- The free PostgreSQL database is temporary, scheduled to expire on 6 January 2027, and has no managed backups. Do not store important files or claim a tested backup/restore process.
 - Never show passwords, environment variables, personal notifications, or real customer information.
 - Record in landscape 1080p, with readable browser zoom and a clean desktop.
 
@@ -26,11 +26,11 @@ Demonstrate an end-to-end facility-management workflow and the multi-organizatio
 **Narration:**  
 “BINA is an Integrated Facility Management Platform. It brings buildings, spaces, assets, maintenance, work orders, inventory, and contracts into one digital workspace, helping organizations coordinate operations and make informed decisions.”
 
-### Scene 2 — Sign-in and language (0:35–1:10)
-**On screen:** Login page; switch between Arabic, English, and French; sign in with a demo account.
+### Scene 2 — Sign-in and current interface (0:35–1:10)
+**On screen:** Login page and current Arabic interface; sign in with a demo account.
 
 **Narration:**  
-“BINA supports Arabic, English, and French, with an appropriate interface direction for each language. Users access only the functions and records permitted by their assigned roles.”
+“The current BINA application interface is in Arabic and includes role-based access. English and French project materials are being prepared; completing those two in-app interfaces remains part of the development roadmap.”
 
 ### Scene 3 — Organization one (1:10–2:00)
 **On screen:** Noor dashboard, buildings list, building details and spaces.
@@ -63,10 +63,10 @@ Demonstrate an end-to-end facility-management workflow and the multi-organizatio
 “The platform includes user and role administration, an audit trail for supported operations, and permission-aware operational data exports.”
 
 ### Scene 8 — Closing (6:35–7:15)
-**On screen:** Three language options and BINA title.
+**On screen:** Current Arabic interface and BINA title, with a trilingual closing slide if needed.
 
 **Narration:**  
-“BINA is a foundation for more integrated facility operations, designed to support multiple organizations. This is a demonstration using fictional data. Continuous institutional operation requires completion of acceptance testing, security review, hosting, and backup procedures.”
+“BINA is a foundation for more integrated facility operations, designed to support multiple organizations. This is a temporary demonstration using fictional data, not a permanent production service. Continuous institutional operation requires acceptance testing, security review, durable hosting, and tested backup procedures.”
 
 ## Final quality checklist
 
@@ -75,9 +75,9 @@ Demonstrate an end-to-end facility-management workflow and the multi-organizatio
 - [ ] All three tenants were tested with separate accounts.
 - [ ] Cross-tenant access was tested and denied.
 - [ ] Names, figures, and dates on screen were reviewed.
-- [ ] Arabic, English, and French versions or separate voice-over/subtitle tracks are prepared.
+- [ ] The recorded application UI matches the current Arabic release; any English/French voice-over or subtitles do not imply translated in-app screens.
 - [ ] The closing slide labels the data as fictional and the environment as a demo, not permanent production hosting.
 
 ## Accuracy note
 
-Describe this as a “multi-organization demonstration using fictional data,” not as a live deployment at real institutions. Only present features that have been verified in the running build.
+Describe this as a “temporary multi-organization demonstration using fictional data,” not as a production deployment at real institutions. The current in-app UI is Arabic; English/French narration or subtitles do not mean those UI translations are complete. Only present features that have been verified in the running build.
