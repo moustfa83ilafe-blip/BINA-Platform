@@ -49,7 +49,7 @@ BINA can be offered as a SaaS subscription, with tiers based on buildings, asset
 
 **Does it currently use IoT devices?** The architecture can be extended to connect sensors and building systems through integrations. Do not describe IoT integration as implemented unless a connected device and documented test exist.
 
-**Is it currently live on the internet?** Deployment configuration exists, but there is no public production deployment yet. A demo/test environment can be run after configuring the database and administrator account.
+**Is it currently live on the internet?** Yes. A temporary public demo is available at https://bina-demo-ui-w6ym.onrender.com, with the API at https://bina-demo-api-w6ym.onrender.com. It is not a commercial production release; free services may sleep when idle, and the free database is scheduled to expire on 6 January 2027 with no managed backups. Re-test login and every intended workflow before the committee presentation, and use fictional demo data only.
 
 **What comes next?** Complete English and French interfaces, expand analytics, add IoT integrations, improve field-team workflows and run a pilot with a beneficiary organization.
 
