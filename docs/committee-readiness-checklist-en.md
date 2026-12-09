@@ -3,7 +3,7 @@
 Use this checklist to distinguish committee-demo preparation from approval for real production use. Mark an item complete only after performing and verifying the test.
 
 ## 1. Committee demo preparation
-- [ ] Start the demo application in an isolated test environment.
+- [ ] Open the temporary Render demo at https://bina-demo-ui-w6ym.onrender.com and confirm it is ready before the presentation. Run create/update/delete tests in an isolated test environment, not against shared demo records.
 - [ ] Create a demo administrator through the secure bootstrap process; never share its password.
 - [ ] Confirm the dashboard loads without errors.
 - [ ] Demonstrate a sample building, space and asset.
@@ -34,7 +34,11 @@ Use this checklist to distinguish committee-demo preparation from approval for r
 - [ ] Define privacy, data-retention, support and update policies.
 - [ ] Document incident response and service recovery procedures.
 
-## Current release scope
-The current interface is Arabic. Do not describe English and French interfaces as complete until implemented and tested inside the application. IoT, billing and external messaging are future items unless working integrations have been implemented and tested.
+## Demo status and current release scope
+A temporary public Render demo is available at https://bina-demo-ui-w6ym.onrender.com, with API readiness at https://bina-demo-api-w6ym.onrender.com/api/v1/health/ready. This is not permanent production hosting. Free Render services may sleep when idle; the free PostgreSQL database is scheduled to expire on 6 January 2027 and has no managed backups. Use fictional data only and do not upload important files.
+
+The current in-app interface is Arabic. Do not describe English and French user interfaces as complete until implemented and tested inside the application. English/French narration or subtitles may accompany the Arabic interface, but must not imply translated UI. IoT, billing and external messaging are future items unless working integrations have been implemented and tested.
+
+Immediately before the presentation, open the demo URL, allow the service to wake if it has been idle, and test login plus every workflow you intend to show. Prepare a verified screen recording as a fallback.
 
 **Release rule:** Source code existing in the repository is not sufficient evidence of completion; execute and record each test.
