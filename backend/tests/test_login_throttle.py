@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -6,6 +7,7 @@ from app.database import SessionLocal
 from app.main import app
 from app.models import AuditLog, LoginAttempt, Organization, User
 from app.security import hash_password
+from app.routers.auth import _prune_expired_login_attempts
 
 client = TestClient(app)
 
@@ -124,3 +126,21 @@ def test_successful_login_clears_prior_failed_attempts():
                 db.query(User).filter(User.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(Organization).filter(Organization.id == organization_id).delete(synchronize_session=False)
                 db.commit()
+
+
+def test_expired_login_attempts_are_pruned():
+    stale_key = uuid4().hex + uuid4().hex
+    try:
+        with SessionLocal() as db:
+            db.add(LoginAttempt(
+                key_hash=stale_key,
+                failure_count=2,
+                window_started_at=datetime.now(timezone.utc) - timedelta(days=2),
+            ))
+            db.commit()
+            _prune_expired_login_attempts(db)
+            assert db.query(LoginAttempt).filter(LoginAttempt.key_hash == stale_key).first() is None
+    finally:
+        with SessionLocal() as db:
+            db.query(LoginAttempt).filter(LoginAttempt.key_hash == stale_key).delete(synchronize_session=False)
+            db.commit()
