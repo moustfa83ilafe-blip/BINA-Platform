@@ -221,6 +221,25 @@ def replace_record(
     supplied_org = values.pop("organization_id", user.organization_id)
     if supplied_org != user.organization_id:
         raise HTTPException(status_code=403, detail="Cross-organization updates are not allowed")
+    if isinstance(record, BuildingSpace):
+        target_building_id = values.get("building_id")
+        target_building = db.query(Building).filter(
+            Building.id == target_building_id,
+            Building.organization_id == user.organization_id,
+        ).first()
+        if target_building is None:
+            raise HTTPException(status_code=404, detail="Building not found in this organization")
+        parent_space_id = values.get("parent_space_id")
+        if parent_space_id is not None:
+            parent_space = db.query(BuildingSpace).join(
+                Building, Building.id == BuildingSpace.building_id
+            ).filter(
+                BuildingSpace.id == parent_space_id,
+                BuildingSpace.building_id == target_building_id,
+                Building.organization_id == user.organization_id,
+            ).first()
+            if parent_space is None:
+                raise HTTPException(status_code=404, detail="Parent space not found in this building and organization")
     for key, value in values.items():
         setattr(record, key, value)
     if isinstance(record, WorkOrder):
