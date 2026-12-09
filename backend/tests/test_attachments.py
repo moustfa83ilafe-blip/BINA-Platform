@@ -155,14 +155,17 @@ def test_deleting_parent_record_removes_private_attachment_file(tmp_path, monkey
                 Attachment.id == uploaded.json()["id"]
             ).one()
             stored_name = metadata.stored_filename
-        stored_path = tmp_path / stored_name
-        assert stored_path.is_file()
+        with SessionLocal() as db:
+            persisted = db.query(Attachment).filter(Attachment.id == uploaded.json()["id"]).one()
+            assert persisted.content == b"%PDF-1.4\\ncleanup test"
 
         deleted = client.delete(
             f"/api/v1/records/buildings/{building_id}", headers=headers
         )
         assert deleted.status_code == 204
-        assert not stored_path.exists()
+        assert client.get(
+            f"/api/v1/attachments/{uploaded.json()['id']}/download", headers=headers
+        ).status_code == 404
         with SessionLocal() as db:
             assert db.query(Attachment).filter(
                 Attachment.id == uploaded.json()["id"]
