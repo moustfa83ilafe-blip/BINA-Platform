@@ -1,6 +1,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from uuid import UUID
 
@@ -48,10 +49,16 @@ def create_material(
     if inventory.quantity < quantity:
         raise HTTPException(status_code=409, detail="Insufficient inventory quantity")
     inventory.quantity -= quantity
-    work_order.material_cost = (work_order.material_cost or 0) + quantity * values["unit_cost"]
     material = WorkOrderMaterial(**values)
-
     db.add(material)
+    db.flush()
+    itemized_total = db.query(func.coalesce(func.sum(
+        WorkOrderMaterial.quantity_used * WorkOrderMaterial.unit_cost
+    ), 0)).filter(
+        WorkOrderMaterial.work_order_id == work_order.id,
+        WorkOrderMaterial.organization_id == user.organization_id,
+    ).scalar() or 0
+    work_order.material_cost = (work_order.additional_material_cost or 0) + itemized_total
 
     try:
         db.commit()

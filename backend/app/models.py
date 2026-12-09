@@ -385,6 +385,7 @@ class WorkOrder(Base):
         UniqueConstraint("id", "organization_id", name="uq_work_orders_id_org"),
         CheckConstraint("labor_cost >= 0", name="chk_work_orders_labor_cost"),
         CheckConstraint("material_cost >= 0", name="chk_work_orders_material_cost"),
+        CheckConstraint("additional_material_cost >= 0", name="chk_work_orders_additional_material_cost"),
         CheckConstraint(
             "scheduled_start IS NULL OR scheduled_end IS NULL "
             "OR scheduled_end >= scheduled_start",
@@ -431,6 +432,9 @@ class WorkOrder(Base):
         Numeric(14, 2), nullable=False, server_default=text("0")
     )
     material_cost: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, server_default=text("0")
+    )
+    additional_material_cost: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), nullable=False, server_default=text("0")
     )
     created_at: Mapped[datetime] = mapped_column(

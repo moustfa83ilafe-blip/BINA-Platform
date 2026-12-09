@@ -277,6 +277,7 @@ CREATE TABLE bina.work_orders (
     actual_end TIMESTAMPTZ,
     labor_cost NUMERIC(14,2) NOT NULL DEFAULT 0,
     material_cost NUMERIC(14,2) NOT NULL DEFAULT 0,
+    additional_material_cost NUMERIC(14,2) NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
@@ -311,6 +312,9 @@ CREATE TABLE bina.work_orders (
 
     CONSTRAINT chk_work_orders_material_cost
         CHECK (material_cost >= 0),
+
+    CONSTRAINT chk_work_orders_additional_material_cost
+        CHECK (additional_material_cost >= 0),
 
     CONSTRAINT chk_work_orders_scheduled_dates
         CHECK (

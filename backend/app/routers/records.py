@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 
 from app.database import get_db
 from app.notification_service import notify_roles, notify_users
@@ -104,11 +105,16 @@ def replace_record(
         if adjusted_stock < 0:
             raise HTTPException(status_code=409, detail="Insufficient inventory quantity")
         inventory.quantity = adjusted_stock
-        work_order.material_cost = (work_order.material_cost or 0) + (new_quantity * new_cost) - (old_quantity * old_cost)
-        if work_order.material_cost < 0:
-            raise HTTPException(status_code=409, detail="Material cost adjustment would make the work-order total negative")
         record.quantity_used = new_quantity
         record.unit_cost = new_cost
+        db.flush()
+        itemized_total = db.query(func.coalesce(func.sum(
+            WorkOrderMaterial.quantity_used * WorkOrderMaterial.unit_cost
+        ), 0)).filter(
+            WorkOrderMaterial.work_order_id == work_order.id,
+            WorkOrderMaterial.organization_id == user.organization_id,
+        ).scalar() or 0
+        work_order.material_cost = (work_order.additional_material_cost or 0) + itemized_total
         try:
             db.commit()
             db.refresh(record)
@@ -218,6 +224,13 @@ def replace_record(
     for key, value in values.items():
         setattr(record, key, value)
     if isinstance(record, WorkOrder):
+        itemized_total = db.query(func.coalesce(func.sum(
+            WorkOrderMaterial.quantity_used * WorkOrderMaterial.unit_cost
+        ), 0)).filter(
+            WorkOrderMaterial.work_order_id == record.id,
+            WorkOrderMaterial.organization_id == user.organization_id,
+        ).scalar() or 0
+        record.material_cost = (record.additional_material_cost or 0) + itemized_total
         if record.assigned_to is not None and record.assigned_to != previous_assignee:
             notify_users(
                 db, user.organization_id, [record.assigned_to],
@@ -290,9 +303,15 @@ def delete_record(
         if inventory is None or work_order is None:
             raise HTTPException(status_code=409, detail="Material inventory or work order relationship is unavailable")
         inventory.quantity += record.quantity_used
-        work_order.material_cost = max(
-            0, (work_order.material_cost or 0) - record.quantity_used * record.unit_cost
-        )
+        db.delete(record)
+        db.flush()
+        itemized_total = db.query(func.coalesce(func.sum(
+            WorkOrderMaterial.quantity_used * WorkOrderMaterial.unit_cost
+        ), 0)).filter(
+            WorkOrderMaterial.work_order_id == work_order.id,
+            WorkOrderMaterial.organization_id == user.organization_id,
+        ).scalar() or 0
+        work_order.material_cost = (work_order.additional_material_cost or 0) + itemized_total
     stored_files = []
     entity_type = entity_types.get(resource)
     if entity_type is not None:
@@ -305,7 +324,8 @@ def delete_record(
         stored_files = [UPLOAD_DIR / item.stored_filename for item in attachments]
         for item in attachments:
             db.delete(item)
-    db.delete(record)
+    if resource != "work-order-materials":
+        db.delete(record)
     try:
         db.commit()
     except IntegrityError:

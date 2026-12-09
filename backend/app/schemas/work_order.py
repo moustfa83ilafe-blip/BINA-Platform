@@ -51,7 +51,7 @@ class WorkOrderCreate(BaseModel):
         default=Decimal("0"),
         ge=0
     )
-    material_cost: Decimal = Field(
+    additional_material_cost: Decimal = Field(
         default=Decimal("0"),
         ge=0
     )
@@ -83,6 +83,7 @@ class WorkOrderResponse(BaseModel):
 
     labor_cost: Decimal
     material_cost: Decimal
+    additional_material_cost: Decimal
 
     created_at: datetime
     updated_at: datetime
