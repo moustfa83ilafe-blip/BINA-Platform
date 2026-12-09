@@ -1,4 +1,5 @@
 import hashlib
+import os
 import re
 from pathlib import Path
 from urllib.parse import quote
@@ -16,6 +17,8 @@ from app.schemas.attachment import AttachmentResponse
 router = APIRouter(prefix="/attachments", tags=["Attachments"])
 
 MAX_FILE_SIZE = 10 * 1024 * 1024
+# Retained for backwards-compatible test fixtures; uploads are stored in PostgreSQL.
+UPLOAD_DIR = Path(os.getenv("BINA_UPLOAD_DIR", "/app/private_uploads"))
 ALLOWED_TYPES = {
     ".pdf": ("application/pdf", lambda b: b.startswith(b"%PDF-")),
     ".png": ("image/png", lambda b: b.startswith(b"\x89PNG\r\n\x1a\n")),
