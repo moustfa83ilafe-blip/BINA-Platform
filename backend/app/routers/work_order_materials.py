@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -6,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from uuid import UUID
 
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, require_roles
 from app.models import InventoryItem, User, WorkOrder, WorkOrderMaterial
 from app.schemas.work_order_material import (
     WorkOrderMaterialCreate,
@@ -27,7 +26,7 @@ router = APIRouter(
 def create_material(
     data: WorkOrderMaterialCreate,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_roles("admin", "manager", "engineer", "technician")),
 ):
     values = data.model_dump()
     values["organization_id"] = user.organization_id
