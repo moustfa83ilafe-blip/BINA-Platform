@@ -44,17 +44,17 @@ def _record_failed_login(db: Session, key_hash: str) -> None:
         VALUES (:key_hash, 1, NOW(), NULL)
         ON CONFLICT (key_hash) DO UPDATE SET
             failure_count = CASE
-                WHEN bina.login_attempts.window_started_at < NOW() - INTERVAL '15 minutes' THEN 1
-                ELSE bina.login_attempts.failure_count + 1
+                WHEN login_attempts.window_started_at < NOW() - INTERVAL '15 minutes' THEN 1
+                ELSE login_attempts.failure_count + 1
             END,
             window_started_at = CASE
-                WHEN bina.login_attempts.window_started_at < NOW() - INTERVAL '15 minutes' THEN NOW()
-                ELSE bina.login_attempts.window_started_at
+                WHEN login_attempts.window_started_at < NOW() - INTERVAL '15 minutes' THEN NOW()
+                ELSE login_attempts.window_started_at
             END,
             blocked_until = CASE
-                WHEN bina.login_attempts.window_started_at < NOW() - INTERVAL '15 minutes' THEN NULL
-                WHEN bina.login_attempts.failure_count + 1 >= 5 THEN NOW() + INTERVAL '15 minutes'
-                ELSE bina.login_attempts.blocked_until
+                WHEN login_attempts.window_started_at < NOW() - INTERVAL '15 minutes' THEN NULL
+                WHEN login_attempts.failure_count + 1 >= 5 THEN NOW() + INTERVAL '15 minutes'
+                ELSE login_attempts.blocked_until
             END
     """), {"key_hash": key_hash})
     db.commit()
