@@ -3,7 +3,7 @@
 Cette liste distingue la préparation de la démonstration devant le comité de l'autorisation d'une véritable mise en production. Cochez un point uniquement après avoir effectué et vérifié le test.
 
 ## 1. Préparation de la démonstration
-- [ ] Démarrer l'application de démonstration dans un environnement de test isolé.
+- [ ] Ouvrir la démonstration temporaire Render à l’adresse https://bina-demo-ui-w6ym.onrender.com et vérifier qu’elle est prête avant la présentation. Effectuer les tests de création/modification/suppression dans un environnement de test isolé, et non sur les données partagées de démonstration.
 - [ ] Créer un compte administrateur de démonstration via la procédure sécurisée d'initialisation ; ne jamais partager son mot de passe.
 - [ ] Vérifier que le tableau de bord s'affiche sans erreur.
 - [ ] Présenter un bâtiment, un espace et un actif fictifs.
@@ -34,7 +34,11 @@ Cette liste distingue la préparation de la démonstration devant le comité de 
 - [ ] Définir les politiques de confidentialité, conservation des données, assistance et mises à jour.
 - [ ] Documenter la réponse aux incidents et les procédures de reprise du service.
 
-## Périmètre de la version actuelle
-L'interface actuelle est en arabe. Ne présentez pas les interfaces anglaise et française comme achevées tant qu'elles ne sont pas implémentées et testées dans l'application. L'IoT, la facturation et la messagerie externe restent des évolutions futures sauf si des intégrations fonctionnelles ont été implémentées et testées.
+## État de la démonstration et périmètre actuel
+Une démonstration publique temporaire est disponible sur Render à l’adresse https://bina-demo-ui-w6ym.onrender.com, avec la disponibilité de l’API à https://bina-demo-api-w6ym.onrender.com/api/v1/health/ready. Il ne s’agit pas d’un hébergement de production permanent. Les services Render gratuits peuvent s’endormir en période d’inactivité ; la base PostgreSQL gratuite doit expirer le 6 janvier 2027 et ne dispose pas de sauvegardes gérées. Utiliser uniquement des données fictives et ne pas téléverser de fichiers importants.
+
+L’interface intégrée actuelle est en arabe. Ne présentez pas les interfaces anglaise et française comme achevées tant qu’elles ne sont pas implémentées et testées dans l’application. Une narration ou des sous-titres en anglais/français peuvent accompagner l’interface arabe, sans laisser entendre que l’interface est traduite. L’IoT, la facturation et la messagerie externe restent des évolutions futures sauf si des intégrations fonctionnelles ont été implémentées et testées.
+
+Juste avant la présentation, ouvrez le lien de démonstration, laissez le service se réveiller s’il était inactif, puis testez la connexion et chaque parcours prévu. Préparez un enregistrement d’écran vérifié comme solution de secours.
 
 **Règle de livraison :** la présence du code dans le dépôt ne suffit pas ; chaque test doit être exécuté et son résultat consigné.
