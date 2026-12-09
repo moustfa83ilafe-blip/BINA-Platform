@@ -68,7 +68,7 @@ Optional variables: `PROVISION_ORG_NAME_EN`, `PROVISION_ORG_NAME_FR`, `PROVISION
 - Automatic tenant-scoped audit entries for authorized record changes, with an administrator/manager audit log viewer
 - Arabic dashboard navigation, live operational KPI cards and data tables
 - Private notifications inbox with unread count and recipient-only read actions
-- Private attachments for buildings, assets, maintenance requests and work orders (PDF/PNG/JPG/WEBP, maximum 10 MB), with authenticated download and a persistent private Docker volume
+- Private attachments for buildings, assets, maintenance requests and work orders (PDF/PNG/JPG/WEBP, maximum 10 MB), stored in PostgreSQL as BYTEA and served through authenticated downloads
 - Tenant-scoped CSV export for buildings, spaces, assets, maintenance, work orders, inventory, materials, contracts and authorized administration logs/users, with spreadsheet formula-injection protection
 - Private notification inbox with unread count, recipient-only listing, mark-as-read and mark-all-as-read actions
 
@@ -89,7 +89,7 @@ PYTHONPATH=. DATABASE_URL=postgresql+psycopg://bina:bina@localhost:5432/bina JWT
 - The API is reachable through the Nginx reverse proxy; API and PostgreSQL host ports remain unpublished by default. Business API requests require an active JWT identity. ORM reads and writes are scoped to the authenticated organization.
 - Baseline write policies: admins/managers manage tenant records; engineers manage facilities, assets, maintenance, work orders and inventory; technicians cannot create work orders and can update execution progress, record materials, and upload/delete their own attachments only for work orders assigned to them. Staff/viewers are read-only except for future approved request-submission workflows.
 - The role matrix and tenant isolation need further integration/security review before production deployment.
-- Uploaded files are stored in the dedicated `bina_private_uploads` Docker volume, outside the public web root. Back up this volume together with PostgreSQL and test restoring both; metadata without its file volume is incomplete.
+- Uploaded attachment content is stored in PostgreSQL (`BYTEA`) and is included in database backups. Test database restoration before live use; the temporary free demo database has no managed backups.
 - Back up PostgreSQL regularly and test restoration before live use. The coordinated backup script briefly pauses public web traffic so the database dump and private-file archive represent the same operational snapshot.
 - Interactive API documentation is disabled when `ENVIRONMENT=production`; security headers and HSTS are applied at the web edge.
 
@@ -177,3 +177,8 @@ Keep the database dump and uploads archive from the same backup timestamp togeth
 - Render Blueprint (temporary demo only): [`render.yaml`](render.yaml)
 - Deployment and free-tier limitations: [Render demo deployment guide](docs/render-demo-deployment.md)
 - Trilingual video scripts: [العربية](docs/demo-video-script-ar.md) · [English](docs/demo-video-script-en.md) · [Français](docs/demo-video-script-fr.md)
+
+Current temporary demo instance:
+- Frontend: https://bina-demo-ui-w6ym.onrender.com
+- API readiness: https://bina-demo-api-w6ym.onrender.com/api/v1/health/ready
+- The demo is not a production service. Its free PostgreSQL database is scheduled to expire on 6 January 2027 and has no managed backups. Use fictional records only; do not rely on this environment for permanent storage.
