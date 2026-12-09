@@ -641,7 +641,10 @@ class Attachment(Base):
 
 class LoginAttempt(Base):
     __tablename__ = "login_attempts"
-    __table_args__ = ({"schema": "bina"},)
+    __table_args__ = (
+        Index("idx_login_attempts_window_started_at", "window_started_at"),
+        {"schema": "bina"},
+    )
 
     key_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     failure_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
