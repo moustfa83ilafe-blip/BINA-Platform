@@ -324,7 +324,8 @@ def delete_record(
         stored_files = [UPLOAD_DIR / item.stored_filename for item in attachments]
         for item in attachments:
             db.delete(item)
-    db.delete(record)
+    if resource != "work-order-materials":
+        db.delete(record)
     try:
         db.commit()
     except IntegrityError:
