@@ -78,3 +78,4 @@ databases:
     plan: free
     region: frankfurt
     postgresMajorVersion: "16"
+    ipAllowList: []
