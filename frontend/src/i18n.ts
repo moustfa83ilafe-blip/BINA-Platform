@@ -701,6 +701,10 @@ const translations: Record<string, { en: string; fr: string }> = {
     "en": "Building ID",
     "fr": "ID du bâtiment"
   },
+  "معرّف الأصل": {
+    "en": "Asset ID",
+    "fr": "ID de l’équipement"
+  },
   "اسم المساحة": {
     "en": "Space Name",
     "fr": "Nom de l’espace"
