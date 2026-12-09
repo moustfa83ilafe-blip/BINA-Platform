@@ -31,6 +31,8 @@ def upgrade() -> None:
     indexes = {index["name"] for index in sa.inspect(bind).get_indexes("login_attempts", schema="bina")}
     if "idx_login_attempts_blocked_until" not in indexes:
         op.create_index("idx_login_attempts_blocked_until", "login_attempts", ["blocked_until"], schema="bina")
+    if "idx_login_attempts_window_started_at" not in indexes:
+        op.create_index("idx_login_attempts_window_started_at", "login_attempts", ["window_started_at"], schema="bina")
 
 
 def downgrade() -> None:
