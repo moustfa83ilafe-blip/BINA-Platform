@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.database import get_db
 from app.dependencies import get_current_user, require_roles
 from app.models import User, WorkOrder
-from app.notification_service import notify_users
+from app.notification_service import notify_roles, notify_users
 from app.schemas.work_order import (
     WorkOrderCreate,
     WorkOrderResponse
@@ -36,6 +36,12 @@ def create_work_order(
     work_order = WorkOrder(**values)
 
     db.add(work_order)
+    notify_roles(
+        db, user.organization_id, {"admin", "manager", "engineer"}, exclude_user_id=user.id,
+        title_ar="إنشاء أمر عمل جديد",
+        message=f"تم إنشاء أمر العمل رقم {work_order.work_order_number}: {work_order.title_ar}",
+        notification_type="work_order_created",
+    )
     if work_order.assigned_to is not None:
         notify_users(
             db, work_order.organization_id, [work_order.assigned_to],
