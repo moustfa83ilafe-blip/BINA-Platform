@@ -1,9 +1,65 @@
+import logging
 import re
+import smtplib
+from email.message import EmailMessage
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import Notification, User
+
+
+logger = logging.getLogger(__name__)
+
+
+def _send_notification_email(
+    recipient: str,
+    language: str,
+    title: str,
+    message: str,
+) -> bool:
+    """Send one notification email; failures never affect the committed DB notification."""
+    if not settings.smtp_enabled:
+        return False
+    username = settings.smtp_username.strip()
+    sender = (settings.smtp_from_email or username).strip()
+    if not username or not settings.smtp_password or not sender or not recipient:
+        logger.warning("SMTP is enabled but required sender configuration is incomplete")
+        return False
+
+    subject_prefix = {"ar": "تنبيه BINA", "fr": "Notification BINA", "en": "BINA notification"}
+    email = EmailMessage()
+    email["Subject"] = f"{subject_prefix.get(language, subject_prefix['en'])}: {title}"
+    email["From"] = sender
+    email["To"] = recipient
+    email.set_content(f"{title}\\n\\n{message}\\n\\nBINA - Integrated Facility Management Platform")
+
+    try:
+        with smtplib.SMTP_SSL(
+            settings.smtp_host,
+            settings.smtp_port,
+            timeout=settings.smtp_timeout_seconds,
+        ) as smtp:
+            smtp.login(username, settings.smtp_password)
+            smtp.send_message(email)
+        return True
+    except Exception:
+        # Do not expose credentials or fail the business transaction because email is unavailable.
+        logger.exception("BINA notification email delivery failed")
+        return False
+
+
+def _deliver_queued_notification_emails(session: Session) -> None:
+    queued = session.info.pop("notification_email_queue", [])
+    for item in queued:
+        _send_notification_email(**item)
+
+
+# Run only after the database transaction commits. SMTP errors are isolated from DB writes.
+from sqlalchemy import event
+
+event.listen(Session, "after_commit", _deliver_queued_notification_emails)
 
 
 NOTIFICATION_TITLE_TRANSLATIONS = {
@@ -150,20 +206,19 @@ def notify_users(
     notification_type: str,
 ) -> int:
     """Queue tenant-local notifications in the caller's transaction."""
-    recipients = {
-        user.id
-        for user in db.query(User.id).filter(
-            User.organization_id == organization_id,
-            User.id.in_(set(user_ids)),
-            User.is_active.is_(True),
-        ).all()
-    }
+    recipient_rows = db.query(
+        User.id, User.email, User.preferred_language
+    ).filter(
+        User.organization_id == organization_id,
+        User.id.in_(set(user_ids)),
+        User.is_active.is_(True),
+    ).all()
     message_en, message_fr = _localized_message(notification_type, message)
     title_en, title_fr = NOTIFICATION_TITLE_TRANSLATIONS.get(title_ar, (None, None))
-    for user_id in recipients:
+    for user in recipient_rows:
         db.add(Notification(
             organization_id=organization_id,
-            user_id=user_id,
+            user_id=user.id,
             title_ar=title_ar,
             title_en=title_en,
             title_fr=title_fr,
@@ -173,9 +228,19 @@ def notify_users(
             notification_type=notification_type,
             is_read=False,
         ))
-    if recipients:
+        language = user.preferred_language if user.preferred_language in {"ar", "en", "fr"} else "en"
+        localized_title = {"ar": title_ar, "en": title_en or title_ar, "fr": title_fr or title_ar}[language]
+        localized_body = {"ar": message, "en": message_en, "fr": message_fr}[language]
+        if user.email:
+            db.info.setdefault("notification_email_queue", []).append({
+                "recipient": user.email,
+                "language": language,
+                "title": localized_title,
+                "message": localized_body,
+            })
+    if recipient_rows:
         db.info["system_notification_write"] = True
-    return len(recipients)
+    return len(recipient_rows)
 
 
 def notify_roles(
