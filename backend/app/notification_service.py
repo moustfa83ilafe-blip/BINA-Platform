@@ -34,7 +34,7 @@ def _send_notification_email(
     email["Subject"] = f"{subject_prefix.get(language, subject_prefix['en'])}: {title}"
     email["From"] = sender
     email["To"] = recipient
-    email.set_content(f"{title}\\n\\n{message}\\n\\nBINA - Integrated Facility Management Platform")
+    email.set_content(f"{title}\n\n{message}\n\nBINA - Integrated Facility Management Platform")
 
     try:
         with smtplib.SMTP_SSL(
