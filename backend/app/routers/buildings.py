@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Building, User
+from app.notification_service import notify_roles
 from app.schemas.building import BuildingCreate, BuildingResponse
 
 router = APIRouter(prefix="/buildings", tags=["Buildings"])
@@ -24,6 +25,12 @@ def create_building(
     values["organization_id"] = user.organization_id
     building = Building(**values)
     db.add(building)
+    notify_roles(
+        db, user.organization_id, {"admin", "manager"}, exclude_user_id=user.id,
+        title_ar="إضافة مبنى جديد",
+        message=f"تمت إضافة المبنى {building.building_code} إلى سجل المنشآت.",
+        notification_type="building_created",
+    )
     try:
         db.commit()
         db.refresh(building)
