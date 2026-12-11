@@ -7,6 +7,7 @@ from uuid import UUID
 from app.database import get_db
 from app.dependencies import get_current_user, require_roles
 from app.models import InventoryItem, User, WorkOrder, WorkOrderMaterial
+from app.notification_service import notify_roles
 from app.schemas.work_order_material import (
     WorkOrderMaterialCreate,
     WorkOrderMaterialResponse
@@ -58,6 +59,13 @@ def create_material(
         WorkOrderMaterial.organization_id == user.organization_id,
     ).scalar() or 0
     work_order.material_cost = (work_order.additional_material_cost or 0) + itemized_total
+    if inventory.quantity <= inventory.minimum_quantity:
+        notify_roles(
+            db, user.organization_id, {"admin", "manager"},
+            title_ar="تنبيه انخفاض المخزون",
+            message=f"انخفض رصيد الصنف {inventory.item_code} إلى {inventory.quantity}، والحد الأدنى {inventory.minimum_quantity}.",
+            notification_type="inventory_low_stock",
+        )
 
     try:
         db.commit()
