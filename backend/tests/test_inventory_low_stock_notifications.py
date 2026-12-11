@@ -113,6 +113,36 @@ def test_low_stock_notification_is_sent_once_when_threshold_is_crossed():
             assert db.query(InventoryItem).filter(
                 InventoryItem.id == inventory_id
             ).one().quantity == 1
+
+        # Direct inventory edits must also alert when stock crosses the threshold.
+        inventory_payload = {
+            "organization_id": str(organization_id),
+            "item_code": f"LOW-I-{suffix}",
+            "name_ar": "مصباح LED",
+            "unit": "piece",
+            "minimum_quantity": "2",
+            "unit_cost": "10",
+            "quantity": "5",
+        }
+        restocked = client.put(
+            f"/api/v1/records/inventory/{inventory_id}",
+            headers=headers,
+            json=inventory_payload,
+        )
+        assert restocked.status_code == 200
+        inventory_payload["quantity"] = "1"
+        reduced = client.put(
+            f"/api/v1/records/inventory/{inventory_id}",
+            headers=headers,
+            json=inventory_payload,
+        )
+        assert reduced.status_code == 200
+        with SessionLocal() as db:
+            alerts = db.query(Notification).filter(
+                Notification.organization_id == organization_id,
+                Notification.notification_type == "inventory_low_stock",
+            ).all()
+            assert len(alerts) == 2
     finally:
         if organization_id:
             with SessionLocal() as db:
