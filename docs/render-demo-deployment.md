@@ -24,6 +24,19 @@ Therefore:
 - Export or discard demo data before the database expiration date.
 - The API's generated JWT secret is managed by Render; never copy it into source control or chat.
 
+## Optional notification email (HTTPS)
+
+The demo keeps in-app notifications enabled independently of email delivery. Render Free blocks outbound SMTP, so use an HTTPS email API rather than Gmail SMTP.
+
+For Brevo, configure these variables on the API web service only after an authorized adult has created/verified the provider account and the sender identity:
+- `EMAIL_PROVIDER=brevo`
+- `BREVO_API_KEY` (secret; enter only in Render's secret environment-variable field)
+- `BREVO_SENDER_EMAIL` (the exact sender address verified in Brevo)
+- `BREVO_SENDER_NAME=BINA Platform`
+- `EMAIL_API_TIMEOUT_SECONDS=10`
+
+Do not put API keys in GitHub, source files, screenshots, or chat. Keep `EMAIL_PROVIDER=disabled` until the provider account and sender verification are complete. The code sends to each active tenant user's own stored email address; it does not redirect all tenants to one global mailbox. A failed email attempt does not undo the in-app notification.
+
 ## Deployment steps
 
 1. Have an authorized adult create and manage the hosting account and review the provider's terms and any billing prompts. Do not share passwords, one-time codes, payment details, or secret environment values in chat.
