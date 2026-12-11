@@ -5,6 +5,31 @@ from sqlalchemy.orm import Session
 from app.models import Notification, User
 
 
+NOTIFICATION_TITLE_TRANSLATIONS = {
+    "طلب صيانة جديد": ("New maintenance request", "Nouvelle demande de maintenance"),
+    "تم إسناد أمر عمل إليك": ("Work order assigned to you", "Ordre de travail qui vous est attribué"),
+    "تحديث حالة طلب الصيانة": ("Maintenance request status updated", "Statut de la demande de maintenance mis à jour"),
+    "تحديث حالة أمر العمل": ("Work order status updated", "Statut de l'ordre de travail mis à jour"),
+    "تنبيه انخفاض المخزون": ("Low stock alert", "Alerte de stock faible"),
+    "إضافة مبنى جديد": ("New building added", "Nouveau bâtiment ajouté"),
+    "تسجيل أصل جديد": ("New asset registered", "Nouvel équipement enregistré"),
+    "إضافة مساحة جديدة": ("New space added", "Nouvel espace ajouté"),
+    "إضافة صنف مخزون جديد": ("New inventory item added", "Nouvel article ajouté au stock"),
+    "تسجيل عقد جديد": ("New contract registered", "Nouveau contrat enregistré"),
+    "تحديث بيانات عقد": ("Contract details updated", "Détails du contrat mis à jour"),
+    "حذف عقد": ("Contract deleted", "Contrat supprimé"),
+    "إضافة مستخدم جديد": ("New user added", "Nouvel utilisateur ajouté"),
+    "تم إنشاء حسابك في BINA": ("Your BINA account is ready", "Votre compte BINA est prêt"),
+    "تحديث حساب مستخدم": ("User account updated", "Compte utilisateur mis à jour"),
+    "تم تحديث حسابك": ("Your account was updated", "Votre compte a été mis à jour"),
+    "إضافة مرفق جديد": ("New attachment uploaded", "Nouvelle pièce jointe téléversée"),
+    "حذف مرفق": ("Attachment deleted", "Pièce jointe supprimée"),
+    "تحديث سجل في المنصة": ("Platform record updated", "Enregistrement de la plateforme mis à jour"),
+    "حذف سجل من المنصة": ("Platform record deleted", "Enregistrement de la plateforme supprimé"),
+}
+
+
+
 def notify_users(
     db: Session,
     organization_id: UUID,
@@ -28,6 +53,8 @@ def notify_users(
             organization_id=organization_id,
             user_id=user_id,
             title_ar=title_ar,
+            title_en=NOTIFICATION_TITLE_TRANSLATIONS.get(title_ar, (None, None))[0],
+            title_fr=NOTIFICATION_TITLE_TRANSLATIONS.get(title_ar, (None, None))[1],
             message=message,
             notification_type=notification_type,
             is_read=False,
