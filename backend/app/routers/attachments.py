@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Asset, Attachment, Building, MaintenanceRequest, User, WorkOrder
+from app.notification_service import notify_roles
 from app.schemas.attachment import AttachmentResponse
 
 router = APIRouter(prefix="/attachments", tags=["Attachments"])
@@ -99,6 +100,12 @@ async def upload_attachment(
         content=content,
     )
     db.add(attachment)
+    notify_roles(
+        db, user.organization_id, {"admin", "manager", "engineer"}, exclude_user_id=user.id,
+        title_ar="إضافة مرفق جديد",
+        message=f"تم رفع المرفق {attachment.original_filename} لسجل {entity_type}.",
+        notification_type="attachment_uploaded",
+    )
     try:
         db.commit()
         db.refresh(attachment)
@@ -186,6 +193,12 @@ def delete_attachment(
         ).first()
         if assigned_order is None:
             raise HTTPException(status_code=404, detail="Attachment not found")
+    notify_roles(
+        db, user.organization_id, {"admin", "manager", "engineer"}, exclude_user_id=user.id,
+        title_ar="حذف مرفق",
+        message=f"تم حذف المرفق {attachment.original_filename} من سجل {attachment.entity_type}.",
+        notification_type="attachment_deleted",
+    )
     db.delete(attachment)
     db.commit()
     return None
