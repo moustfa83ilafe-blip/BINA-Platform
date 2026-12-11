@@ -4,6 +4,7 @@ import smtplib
 from email.message import EmailMessage
 from uuid import UUID
 
+from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -57,8 +58,6 @@ def _deliver_queued_notification_emails(session: Session) -> None:
 
 
 # Run only after the database transaction commits. SMTP errors are isolated from DB writes.
-from sqlalchemy import event
-
 event.listen(Session, "after_commit", _deliver_queued_notification_emails)
 
 
