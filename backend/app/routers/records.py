@@ -279,6 +279,13 @@ def replace_record(
                 message=f"تغيرت حالة أمر العمل رقم {record.work_order_number} إلى: {record.status}",
                 notification_type="work_order_status",
             )
+    if resource not in {"maintenance", "work-orders"}:
+        notify_roles(
+            db, user.organization_id, {"admin", "manager"}, exclude_user_id=user.id,
+            title_ar="تحديث سجل في المنصة",
+            message=f"تم تحديث سجل {resource} بواسطة {user.full_name_ar}.",
+            notification_type="record_updated",
+        )
     try:
         db.commit()
         db.refresh(record)
@@ -345,6 +352,12 @@ def delete_record(
             db.delete(item)
     if resource != "work-order-materials":
         db.delete(record)
+    notify_roles(
+        db, user.organization_id, {"admin", "manager"}, exclude_user_id=user.id,
+        title_ar="حذف سجل من المنصة",
+        message=f"تم حذف سجل {resource} بواسطة {user.full_name_ar}.",
+        notification_type="record_deleted",
+    )
     try:
         db.commit()
     except IntegrityError:
