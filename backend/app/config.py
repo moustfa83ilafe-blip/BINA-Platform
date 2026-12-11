@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from_email: str = ""
     smtp_timeout_seconds: int = 8
+    # Select "brevo" for HTTPS delivery, "smtp" for legacy SMTP, or "disabled".
+    email_provider: str = "disabled"
+    brevo_api_key: str = ""
+    brevo_sender_email: str = ""
+    brevo_sender_name: str = "BINA Platform"
+    email_api_timeout_seconds: int = 10
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
     @property
     def cors_origin_list(self) -> list[str]:

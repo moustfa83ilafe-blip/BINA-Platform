@@ -1,6 +1,9 @@
+import json
 import logging
 import re
 import smtplib
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 from uuid import UUID
 
@@ -21,17 +24,61 @@ def _send_notification_email(
     message: str,
 ) -> bool:
     """Send one notification email; failures never affect the committed DB notification."""
-    if not settings.smtp_enabled:
+    provider = (settings.email_provider or "disabled").strip().lower()
+    subject_prefix = {"ar": "تنبيه BINA", "fr": "Notification BINA", "en": "BINA notification"}
+    subject = f"{subject_prefix.get(language, subject_prefix['en'])}: {title}"
+
+    if provider == "brevo":
+        api_key = settings.brevo_api_key.strip()
+        sender = settings.brevo_sender_email.strip()
+        sender_name = settings.brevo_sender_name.strip() or "BINA Platform"
+        if not api_key or not sender or not recipient:
+            logger.warning("Brevo email is enabled but required sender configuration is incomplete")
+            return False
+        payload = {
+            "sender": {"name": sender_name, "email": sender},
+            "to": [{"email": recipient}],
+            "subject": subject,
+            "textContent": f"{title}\n\n{message}\n\nBINA - Integrated Facility Management Platform",
+        }
+        request = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "accept": "application/json",
+                "api-key": api_key,
+                "content-type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(
+                request, timeout=settings.email_api_timeout_seconds
+            ) as response:
+                status = response.status if hasattr(response, "status") else response.getcode()
+                if not 200 <= status < 300:
+                    logger.warning("Brevo email delivery returned HTTP status %s", status)
+                    return False
+            return True
+        except urllib.error.HTTPError as exc:
+            logger.warning("Brevo email delivery failed with HTTP status %s", exc.code)
+            return False
+        except Exception as exc:
+            # Never log request headers, API keys, or provider response bodies.
+            logger.warning("Brevo email delivery failed (%s)", type(exc).__name__)
+            return False
+
+    if provider != "smtp" or not settings.smtp_enabled:
         return False
+
     username = settings.smtp_username.strip()
     sender = (settings.smtp_from_email or username).strip()
     if not username or not settings.smtp_password or not sender or not recipient:
         logger.warning("SMTP is enabled but required sender configuration is incomplete")
         return False
 
-    subject_prefix = {"ar": "تنبيه BINA", "fr": "Notification BINA", "en": "BINA notification"}
     email = EmailMessage()
-    email["Subject"] = f"{subject_prefix.get(language, subject_prefix['en'])}: {title}"
+    email["Subject"] = subject
     email["From"] = sender
     email["To"] = recipient
     email.set_content(f"{title}\n\n{message}\n\nBINA - Integrated Facility Management Platform")
@@ -45,9 +92,9 @@ def _send_notification_email(
             smtp.login(username, settings.smtp_password)
             smtp.send_message(email)
         return True
-    except Exception:
+    except Exception as exc:
         # Do not expose credentials or fail the business transaction because email is unavailable.
-        logger.exception("BINA notification email delivery failed")
+        logger.warning("BINA SMTP notification delivery failed (%s)", type(exc).__name__)
         return False
 
 
@@ -57,7 +104,7 @@ def _deliver_queued_notification_emails(session: Session) -> None:
         _send_notification_email(**item)
 
 
-# Run only after the database transaction commits. SMTP errors are isolated from DB writes.
+# Run only after the database transaction commits. Email transport errors are isolated from DB writes.
 event.listen(Session, "after_commit", _deliver_queued_notification_emails)
 
 
