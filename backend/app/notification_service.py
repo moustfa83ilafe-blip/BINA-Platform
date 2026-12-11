@@ -104,7 +104,7 @@ def _deliver_queued_notification_emails(session: Session) -> None:
         _send_notification_email(**item)
 
 
-# Run only after the database transaction commits. SMTP errors are isolated from DB writes.
+# Run only after the database transaction commits. Email transport errors are isolated from DB writes.
 event.listen(Session, "after_commit", _deliver_queued_notification_emails)
 
 
