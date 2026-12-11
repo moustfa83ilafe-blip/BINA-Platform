@@ -174,8 +174,26 @@ export default function App() {
   }, [token, profile?.id]);
 
   useEffect(() => {
-    if (token && profile) void refreshNotificationCount(token);
-  }, [token, profile?.id]);
+    if (!token || !profile) return;
+    let activeRequest = true;
+    const refreshNotifications = async () => {
+      await refreshNotificationCount(token);
+      if (showNotifications) {
+        try {
+          const latest = await getNotifications(token);
+          if (activeRequest) setNotifications(latest);
+        } catch {
+          // Keep the workspace usable if background notification refresh fails.
+        }
+      }
+    };
+    void refreshNotifications();
+    const intervalId = window.setInterval(() => void refreshNotifications(), 30000);
+    return () => {
+      activeRequest = false;
+      window.clearInterval(intervalId);
+    };
+  }, [token, profile?.id, showNotifications]);
 
   async function refreshNotificationCount(currentToken = token) {
     if (!currentToken) return;
