@@ -46,6 +46,7 @@ def create_material(
     if user.role == "technician" and work_order.assigned_to != user.id:
         raise HTTPException(status_code=403, detail="Technicians may record materials only for work orders assigned to them")
     quantity = values["quantity_used"]
+    previous_quantity = inventory.quantity
     if inventory.quantity < quantity:
         raise HTTPException(status_code=409, detail="Insufficient inventory quantity")
     inventory.quantity -= quantity
@@ -59,7 +60,7 @@ def create_material(
         WorkOrderMaterial.organization_id == user.organization_id,
     ).scalar() or 0
     work_order.material_cost = (work_order.additional_material_cost or 0) + itemized_total
-    if inventory.quantity <= inventory.minimum_quantity:
+    if previous_quantity > inventory.minimum_quantity and inventory.quantity <= inventory.minimum_quantity:
         notify_roles(
             db, user.organization_id, {"admin", "manager"},
             title_ar="تنبيه انخفاض المخزون",
