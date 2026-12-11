@@ -39,7 +39,7 @@ def _send_notification_email(
             "sender": {"name": sender_name, "email": sender},
             "to": [{"email": recipient}],
             "subject": subject,
-            "textContent": f"{title}\\n\\n{message}\\n\\nBINA - Integrated Facility Management Platform",
+            "textContent": f"{title}\n\n{message}\n\nBINA - Integrated Facility Management Platform",
         }
         request = urllib.request.Request(
             "https://api.brevo.com/v3/smtp/email",
@@ -55,7 +55,7 @@ def _send_notification_email(
             with urllib.request.urlopen(
                 request, timeout=settings.email_api_timeout_seconds
             ) as response:
-                status = getattr(response, "status", response.getcode())
+                status = response.status if hasattr(response, "status") else response.getcode()
                 if not 200 <= status < 300:
                     logger.warning("Brevo email delivery returned HTTP status %s", status)
                     return False
@@ -81,7 +81,7 @@ def _send_notification_email(
     email["Subject"] = subject
     email["From"] = sender
     email["To"] = recipient
-    email.set_content(f"{title}\\n\\n{message}\\n\\nBINA - Integrated Facility Management Platform")
+    email.set_content(f"{title}\n\n{message}\n\nBINA - Integrated Facility Management Platform")
 
     try:
         with smtplib.SMTP_SSL(
