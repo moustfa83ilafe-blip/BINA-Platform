@@ -8,6 +8,8 @@ from app.models import Notification, User
 NOTIFICATION_TITLE_TRANSLATIONS = {
     "طلب صيانة جديد": ("New maintenance request", "Nouvelle demande de maintenance"),
     "تم إسناد أمر عمل إليك": ("Work order assigned to you", "Ordre de travail qui vous est attribué"),
+    "أمر عمل جديد مسند إليك": ("New work order assigned to you", "Nouvel ordre de travail qui vous est attribué"),
+    "إنشاء أمر عمل جديد": ("New work order created", "Nouvel ordre de travail créé"),
     "تحديث حالة طلب الصيانة": ("Maintenance request status updated", "Statut de la demande de maintenance mis à jour"),
     "تحديث حالة أمر العمل": ("Work order status updated", "Statut de l'ordre de travail mis à jour"),
     "تنبيه انخفاض المخزون": ("Low stock alert", "Alerte de stock faible"),
