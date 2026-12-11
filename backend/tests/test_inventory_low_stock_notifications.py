@@ -98,6 +98,8 @@ def test_low_stock_notification_is_sent_once_when_threshold_is_crossed():
             assert len(alerts) == 1
             assert alerts[0].user_id is not None
             assert alerts[0].is_read is False
+            assert alerts[0].title_en == "Low stock alert"
+            assert alerts[0].title_fr == "Alerte de stock faible"
 
         # Further use while already below the threshold must not spam the inbox.
         second = issue(1)
