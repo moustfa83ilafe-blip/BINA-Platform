@@ -150,6 +150,8 @@ def test_system_notifications_are_created_only_for_active_tenant_roles():
         ).all()
         assert {item.user_id for item in delivered} == {admin.id, engineer.id}
         assert all(item.is_read is False for item in delivered)
+        assert all(item.title_en == "New maintenance request" for item in delivered)
+        assert all(item.title_fr == "Nouvelle demande de maintenance" for item in delivered)
         db.info.clear()
         db.query(Notification).filter(Notification.organization_id == organization.id).delete(synchronize_session=False)
         db.query(AuditLog).filter(AuditLog.organization_id == organization.id).delete(synchronize_session=False)

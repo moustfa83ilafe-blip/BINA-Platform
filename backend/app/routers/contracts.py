@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import require_roles
 from app.models import Contract, User
+from app.notification_service import notify_roles
 from app.schemas.contract import ContractCreate, ContractResponse, ContractUpdate
 
 router = APIRouter(prefix="/contracts", tags=["Contracts"])
@@ -19,6 +20,12 @@ def create_contract(data: ContractCreate, db: Session = Depends(get_db), user: U
         raise HTTPException(status_code=422, detail="Contract end date cannot precede start date")
     contract = Contract(organization_id=user.organization_id, **data.model_dump())
     db.add(contract)
+    notify_roles(
+        db, user.organization_id, {"admin", "manager"}, exclude_user_id=user.id,
+        title_ar="تسجيل عقد جديد",
+        message=f"تم تسجيل العقد {contract.contract_number}.",
+        notification_type="contract_created",
+    )
     try:
         db.commit()
         db.refresh(contract)
@@ -46,6 +53,13 @@ def update_contract(contract_id: UUID, data: ContractUpdate, db: Session = Depen
         raise HTTPException(status_code=422, detail="Contract end date cannot precede start date")
     for key, value in changes.items():
         setattr(contract, key, value)
+    if changes:
+        notify_roles(
+            db, user.organization_id, {"admin", "manager"}, exclude_user_id=user.id,
+            title_ar="تحديث بيانات عقد",
+            message=f"تم تحديث بيانات العقد {contract.contract_number}.",
+            notification_type="contract_updated",
+        )
     try:
         db.commit()
         db.refresh(contract)
@@ -59,6 +73,13 @@ def delete_contract(contract_id: UUID, db: Session = Depends(get_db), user: User
     contract = db.query(Contract).filter(Contract.id == contract_id, Contract.organization_id == user.organization_id).first()
     if contract is None:
         raise HTTPException(status_code=404, detail="Contract not found")
+    contract_number = contract.contract_number
+    notify_roles(
+        db, user.organization_id, {"admin", "manager"}, exclude_user_id=user.id,
+        title_ar="حذف عقد",
+        message=f"تم حذف العقد {contract_number}.",
+        notification_type="contract_deleted",
+    )
     db.delete(contract)
     try:
         db.commit()

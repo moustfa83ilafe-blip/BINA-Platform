@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import BuildingSpace, Building, User
+from app.notification_service import notify_roles
 from app.schemas.space import SpaceCreate, SpaceResponse
 
 router = APIRouter(prefix="/spaces", tags=["Spaces"])
@@ -38,6 +39,12 @@ def create_space(
             raise HTTPException(status_code=404, detail="Parent space not found in this building")
     space = BuildingSpace(**data.model_dump())
     db.add(space)
+    notify_roles(
+        db, user.organization_id, {"admin", "manager", "engineer"}, exclude_user_id=user.id,
+        title_ar="إضافة مساحة جديدة",
+        message=f"تمت إضافة مساحة جديدة للمبنى {building.building_code}.",
+        notification_type="space_created",
+    )
     try:
         db.commit()
         db.refresh(space)

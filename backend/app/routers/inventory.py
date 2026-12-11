@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import InventoryItem, User
+from app.notification_service import notify_roles
 from app.schemas.inventory import InventoryItemCreate, InventoryItemResponse
 
 router = APIRouter(prefix="/inventory", tags=["Inventory"])
@@ -30,6 +31,12 @@ def create_inventory_item(
     values["organization_id"] = user.organization_id
     item = InventoryItem(**values)
     db.add(item)
+    notify_roles(
+        db, user.organization_id, {"admin", "manager"}, exclude_user_id=user.id,
+        title_ar="إضافة صنف مخزون جديد",
+        message=f"تمت إضافة الصنف {item.item_code} إلى المخزون.",
+        notification_type="inventory_item_created",
+    )
     try:
         db.commit()
         db.refresh(item)

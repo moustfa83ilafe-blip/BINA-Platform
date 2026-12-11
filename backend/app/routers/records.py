@@ -99,6 +99,7 @@ def replace_record(
             raise HTTPException(status_code=409, detail="Material inventory or work order relationship is unavailable")
         old_quantity = record.quantity_used
         old_cost = record.unit_cost
+        previous_inventory_quantity = inventory.quantity
         new_quantity = validated.quantity_used
         new_cost = validated.unit_cost
         adjusted_stock = inventory.quantity + old_quantity - new_quantity
@@ -115,6 +116,19 @@ def replace_record(
             WorkOrderMaterial.organization_id == user.organization_id,
         ).scalar() or 0
         work_order.material_cost = (work_order.additional_material_cost or 0) + itemized_total
+        if previous_inventory_quantity > inventory.minimum_quantity and inventory.quantity <= inventory.minimum_quantity:
+            notify_roles(
+                db, user.organization_id, {"admin", "manager"},
+                title_ar="تنبيه انخفاض المخزون",
+                message=f"انخفض رصيد الصنف {inventory.item_code} إلى {inventory.quantity}، والحد الأدنى {inventory.minimum_quantity}.",
+                notification_type="inventory_low_stock",
+            )
+        notify_roles(
+            db, user.organization_id, {"admin", "manager"}, exclude_user_id=user.id,
+            title_ar="تحديث سجل في المنصة",
+            message=f"تم تعديل مواد أمر العمل {work_order.work_order_number}.",
+            notification_type="record_updated",
+        )
         try:
             db.commit()
             db.refresh(record)
@@ -213,6 +227,7 @@ def replace_record(
         raise HTTPException(status_code=404, detail="Record not found")
     previous_status = getattr(record, "status", None)
     previous_assignee = getattr(record, "assigned_to", None)
+    previous_inventory_quantity = getattr(record, "quantity", None)
     try:
         validated = schema.model_validate(payload)
     except ValidationError as exc:
@@ -279,6 +294,21 @@ def replace_record(
                 message=f"تغيرت حالة أمر العمل رقم {record.work_order_number} إلى: {record.status}",
                 notification_type="work_order_status",
             )
+    if resource == "inventory" and previous_inventory_quantity is not None:
+        if previous_inventory_quantity > record.minimum_quantity and record.quantity <= record.minimum_quantity:
+            notify_roles(
+                db, user.organization_id, {"admin", "manager"},
+                title_ar="تنبيه انخفاض المخزون",
+                message=f"انخفض رصيد الصنف {record.item_code} إلى {record.quantity}، والحد الأدنى {record.minimum_quantity}.",
+                notification_type="inventory_low_stock",
+            )
+    if resource not in {"maintenance", "work-orders"}:
+        notify_roles(
+            db, user.organization_id, {"admin", "manager"}, exclude_user_id=user.id,
+            title_ar="تحديث سجل في المنصة",
+            message=f"تم تحديث سجل {resource} بواسطة {user.full_name_ar}.",
+            notification_type="record_updated",
+        )
     try:
         db.commit()
         db.refresh(record)
@@ -345,6 +375,12 @@ def delete_record(
             db.delete(item)
     if resource != "work-order-materials":
         db.delete(record)
+    notify_roles(
+        db, user.organization_id, {"admin", "manager"}, exclude_user_id=user.id,
+        title_ar="حذف سجل من المنصة",
+        message=f"تم حذف سجل {resource} بواسطة {user.full_name_ar}.",
+        notification_type="record_deleted",
+    )
     try:
         db.commit()
     except IntegrityError:

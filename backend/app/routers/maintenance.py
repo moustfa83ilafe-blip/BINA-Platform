@@ -42,7 +42,6 @@ def create_request(
         db.flush()
         notify_roles(
             db, request.organization_id, {"admin", "manager", "engineer"},
-            exclude_user_id=request.requester_id,
             title_ar="طلب صيانة جديد",
             message=f"تم تسجيل طلب الصيانة رقم {request.request_number}: {request.title_ar}",
             notification_type="maintenance_created",

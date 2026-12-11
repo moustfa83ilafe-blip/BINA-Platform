@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import require_roles
 from app.models import User
+from app.notification_service import notify_roles, notify_users
 from app.schemas.user import ALLOWED_ROLES, UserAdminResponse, UserCreate, UserUpdate
 from app.security import hash_password
 
@@ -33,6 +34,19 @@ def create_user(data: UserCreate, db: Session = Depends(get_db), admin: User = D
     )
     db.add(user)
     try:
+        db.flush()
+        notify_roles(
+            db, admin.organization_id, {"admin", "manager"}, exclude_user_id=admin.id,
+            title_ar="إضافة مستخدم جديد",
+            message=f"تم إنشاء حساب جديد للمستخدم {user.full_name_ar} بصلاحية {user.role}.",
+            notification_type="user_created",
+        )
+        notify_users(
+            db, admin.organization_id, [user.id],
+            title_ar="تم إنشاء حسابك في BINA",
+            message="تم إنشاء حسابك بنجاح. يمكنك تسجيل الدخول وفق الصلاحيات الممنوحة لك.",
+            notification_type="account_created",
+        )
         db.commit()
         db.refresh(user)
     except IntegrityError:
@@ -68,6 +82,20 @@ def update_user(user_id: UUID, data: UserUpdate, db: Session = Depends(get_db), 
         changes["email"] = str(changes["email"]).lower()
     for key, value in changes.items():
         setattr(user, key, value)
+    if changes or password:
+        notify_roles(
+            db, admin.organization_id, {"admin", "manager"}, exclude_user_id=admin.id,
+            title_ar="تحديث حساب مستخدم",
+            message=f"تم تحديث بيانات أو صلاحيات المستخدم {user.full_name_ar}.",
+            notification_type="user_updated",
+        )
+        if user.is_active:
+            notify_users(
+                db, admin.organization_id, [user.id],
+                title_ar="تم تحديث حسابك",
+                message="تم تحديث بيانات حسابك أو صلاحياته. يرجى مراجعة الصلاحيات الحالية.",
+                notification_type="account_updated",
+            )
     try:
         db.commit()
         db.refresh(user)

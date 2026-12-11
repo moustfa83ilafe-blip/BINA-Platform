@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Asset, Building, BuildingSpace, User
+from app.notification_service import notify_roles
 from app.schemas.asset import AssetCreate, AssetResponse
 
 router = APIRouter(prefix="/assets", tags=["Assets"])
@@ -41,6 +42,12 @@ def create_asset(
             raise HTTPException(status_code=404, detail="Space not found in this building")
     asset = Asset(**values)
     db.add(asset)
+    notify_roles(
+        db, user.organization_id, {"admin", "manager", "engineer"}, exclude_user_id=user.id,
+        title_ar="تسجيل أصل جديد",
+        message=f"تم تسجيل الأصل {asset.asset_code} ضمن أصول المنشأة.",
+        notification_type="asset_created",
+    )
     try:
         db.commit()
         db.refresh(asset)

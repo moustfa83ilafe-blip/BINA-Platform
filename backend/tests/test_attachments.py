@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.database import SessionLocal
 from app.main import app
-from app.models import Attachment, AuditLog, Building, Organization, User, WorkOrder
+from app.models import Attachment, AuditLog, Building, Notification, Organization, User, WorkOrder
 from app.security import hash_password
 
 client = TestClient(app)
@@ -91,6 +91,7 @@ def test_private_attachment_upload_list_download_and_reject_invalid_content(tmp_
         if organization_id:
             with SessionLocal() as db:
                 db.query(Attachment).filter(Attachment.organization_id == organization_id).delete(synchronize_session=False)
+                db.query(Notification).filter(Notification.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(AuditLog).filter(AuditLog.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(Building).filter(Building.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(User).filter(User.organization_id == organization_id).delete(synchronize_session=False)
@@ -168,6 +169,7 @@ def test_deleting_parent_record_removes_attachment_content(tmp_path, monkeypatch
         if organization_id:
             with SessionLocal() as db:
                 db.query(Attachment).filter(Attachment.organization_id == organization_id).delete(synchronize_session=False)
+                db.query(Notification).filter(Notification.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(AuditLog).filter(AuditLog.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(Building).filter(Building.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(User).filter(User.organization_id == organization_id).delete(synchronize_session=False)
@@ -347,6 +349,7 @@ def test_technician_attachments_are_limited_to_assigned_work_orders_and_own_uplo
         if organization_id:
             with SessionLocal() as db:
                 db.query(Attachment).filter(Attachment.organization_id == organization_id).delete(synchronize_session=False)
+                db.query(Notification).filter(Notification.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(AuditLog).filter(AuditLog.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(WorkOrder).filter(WorkOrder.organization_id == organization_id).delete(synchronize_session=False)
                 db.query(Building).filter(Building.organization_id == organization_id).delete(synchronize_session=False)
