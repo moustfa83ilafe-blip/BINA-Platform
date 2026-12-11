@@ -33,20 +33,20 @@ def create_user(data: UserCreate, db: Session = Depends(get_db), admin: User = D
         is_active=True,
     )
     db.add(user)
-    db.flush()
-    notify_roles(
+    try:
+        db.flush()
+        notify_roles(
         db, admin.organization_id, {"admin", "manager"}, exclude_user_id=admin.id,
         title_ar="إضافة مستخدم جديد",
         message=f"تم إنشاء حساب جديد للمستخدم {user.full_name_ar} بصلاحية {user.role}.",
         notification_type="user_created",
     )
-    notify_users(
-        db, admin.organization_id, [user.id],
-        title_ar="تم إنشاء حسابك في BINA",
-        message="تم إنشاء حسابك بنجاح. يمكنك تسجيل الدخول وفق الصلاحيات الممنوحة لك.",
-        notification_type="account_created",
-    )
-    try:
+        notify_users(
+            db, admin.organization_id, [user.id],
+            title_ar="تم إنشاء حسابك في BINA",
+            message="تم إنشاء حسابك بنجاح. يمكنك تسجيل الدخول وفق الصلاحيات الممنوحة لك.",
+            notification_type="account_created",
+        )
         db.commit()
         db.refresh(user)
     except IntegrityError:
