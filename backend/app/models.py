@@ -595,6 +595,8 @@ class Notification(Base):
     title_en: Mapped[Optional[str]] = mapped_column(String(250))
     title_fr: Mapped[Optional[str]] = mapped_column(String(250))
     message: Mapped[Optional[str]] = mapped_column(Text)
+    message_en: Mapped[Optional[str]] = mapped_column(Text)
+    message_fr: Mapped[Optional[str]] = mapped_column(Text)
     notification_type: Mapped[Optional[str]] = mapped_column(String(50))
     is_read: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("FALSE")

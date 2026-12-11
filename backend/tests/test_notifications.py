@@ -158,3 +158,25 @@ def test_system_notifications_are_created_only_for_active_tenant_roles():
         db.query(User).filter(User.organization_id == organization.id).delete(synchronize_session=False)
         db.query(Organization).filter(Organization.id == organization.id).delete(synchronize_session=False)
         db.commit()
+
+
+def test_notification_message_bodies_are_localized_and_keep_record_identifiers():
+    from app.notification_service import _localized_message
+
+    english, french = _localized_message(
+        "maintenance_created",
+        "تم تسجيل طلب الصيانة رقم MR-204: تسرب مياه",
+    )
+    assert english == "Maintenance request MR-204 was registered: تسرب مياه"
+    assert french == "La demande de maintenance MR-204 a été enregistrée : تسرب مياه"
+
+    english, french = _localized_message(
+        "inventory_low_stock",
+        "انخفض رصيد الصنف OFOQ-INV-01 إلى 4، والحد الأدنى 5.",
+    )
+    assert english == "Item OFOQ-INV-01 stock is now 4; minimum level is 5."
+    assert french == "Le stock de l'article OFOQ-INV-01 est maintenant de 4 ; le seuil minimum est de 5."
+
+    english, french = _localized_message("record_deleted", "untranslated body")
+    assert "record was deleted" in english
+    assert "a été supprimé" in french

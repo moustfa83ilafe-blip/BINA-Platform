@@ -1,3 +1,4 @@
+import re
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -31,6 +32,113 @@ NOTIFICATION_TITLE_TRANSLATIONS = {
 }
 
 
+def _localized_message(notification_type: str, message: str) -> tuple[str, str]:
+    """Create complete English/French notification bodies while retaining record identifiers."""
+    patterns = {
+        "maintenance_created": (
+            r"تم تسجيل طلب الصيانة رقم (.+?): (.*)",
+            lambda m: (f"Maintenance request {m.group(1)} was registered: {m.group(2)}",
+                       f"La demande de maintenance {m.group(1)} a été enregistrée : {m.group(2)}"),
+        ),
+        "work_order_created": (
+            r"تم إنشاء أمر العمل رقم (.+?): (.*)",
+            lambda m: (f"Work order {m.group(1)} was created: {m.group(2)}",
+                       f"L'ordre de travail {m.group(1)} a été créé : {m.group(2)}"),
+        ),
+        "work_order_assigned": (
+            r"تم إسناد أمر العمل رقم (.+?): (.*)",
+            lambda m: (f"Work order {m.group(1)} was assigned to you: {m.group(2)}",
+                       f"L'ordre de travail {m.group(1)} vous a été attribué : {m.group(2)}"),
+        ),
+        "inventory_low_stock": (
+            r"انخفض رصيد الصنف (.+?) إلى (.+?)، والحد الأدنى (.+?)\.",
+            lambda m: (f"Item {m.group(1)} stock is now {m.group(2)}; minimum level is {m.group(3)}.",
+                       f"Le stock de l'article {m.group(1)} est maintenant de {m.group(2)} ; le seuil minimum est de {m.group(3)}."),
+        ),
+        "maintenance_status": (
+            r"تغيرت حالة طلب الصيانة رقم (.+?) إلى: (.+)",
+            lambda m: (f"Maintenance request {m.group(1)} status changed to: {m.group(2)}",
+                       f"Le statut de la demande de maintenance {m.group(1)} est passé à : {m.group(2)}"),
+        ),
+        "work_order_status": (
+            r"تغيرت حالة أمر العمل رقم (.+?) إلى: (.+)",
+            lambda m: (f"Work order {m.group(1)} status changed to: {m.group(2)}",
+                       f"Le statut de l'ordre de travail {m.group(1)} est passé à : {m.group(2)}"),
+        ),
+        "building_created": (
+            r"تمت إضافة المبنى (.+?) إلى سجل المنشآت\.",
+            lambda m: (f"Building {m.group(1)} was added to the facilities register.",
+                       f"Le bâtiment {m.group(1)} a été ajouté au registre des installations."),
+        ),
+        "asset_created": (
+            r"تم تسجيل الأصل (.+?) ضمن أصول المنشأة\.",
+            lambda m: (f"Asset {m.group(1)} was added to the facility asset register.",
+                       f"L'équipement {m.group(1)} a été ajouté au registre des actifs."),
+        ),
+        "space_created": (
+            r"تمت إضافة مساحة جديدة للمبنى (.+?)\.",
+            lambda m: (f"A new space was added to building {m.group(1)}.",
+                       f"Un nouvel espace a été ajouté au bâtiment {m.group(1)}."),
+        ),
+        "inventory_item_created": (
+            r"تمت إضافة الصنف (.+?) إلى المخزون\.",
+            lambda m: (f"Inventory item {m.group(1)} was added.",
+                       f"L'article {m.group(1)} a été ajouté au stock."),
+        ),
+        "contract_created": (
+            r"تم تسجيل العقد (.+?)\.",
+            lambda m: (f"Contract {m.group(1)} was registered.",
+                       f"Le contrat {m.group(1)} a été enregistré."),
+        ),
+        "contract_updated": (
+            r"تم تحديث بيانات العقد (.+?)\.",
+            lambda m: (f"Contract {m.group(1)} details were updated.",
+                       f"Les détails du contrat {m.group(1)} ont été mis à jour."),
+        ),
+        "contract_deleted": (
+            r"تم حذف العقد (.+?)\.",
+            lambda m: (f"Contract {m.group(1)} was deleted.",
+                       f"Le contrat {m.group(1)} a été supprimé."),
+        ),
+        "attachment_uploaded": (
+            r"تم رفع المرفق (.+?) لسجل (.+)\.",
+            lambda m: (f"Attachment {m.group(1)} was uploaded to {m.group(2)}.",
+                       f"La pièce jointe {m.group(1)} a été téléversée dans {m.group(2)}."),
+        ),
+        "attachment_deleted": (
+            r"تم حذف المرفق (.+?) من سجل (.+)\.",
+            lambda m: (f"Attachment {m.group(1)} was deleted from {m.group(2)}.",
+                       f"La pièce jointe {m.group(1)} a été supprimée de {m.group(2)}."),
+        ),
+        "account_created": (
+            r"تم إنشاء حسابك بنجاح\. يمكنك تسجيل الدخول وفق الصلاحيات الممنوحة لك\.",
+            lambda m: ("Your account was created successfully. You can now sign in with your assigned permissions.",
+                       "Votre compte a été créé avec succès. Vous pouvez vous connecter avec les autorisations qui vous ont été attribuées."),
+        ),
+        "account_updated": (
+            r"تم تحديث بيانات حسابك أو صلاحياته\. يرجى مراجعة الصلاحيات الحالية\.",
+            lambda m: ("Your account details or permissions were updated. Please review your current permissions.",
+                       "Les informations ou autorisations de votre compte ont été mises à jour. Veuillez vérifier vos autorisations actuelles."),
+        ),
+    }
+    entry = patterns.get(notification_type)
+    if entry:
+        match = re.fullmatch(entry[0], message)
+        if match:
+            return entry[1](match)
+    generic = {
+        "record_updated": ("A platform record was updated. Sign in to review the latest information.",
+                           "Un enregistrement de la plateforme a été mis à jour. Connectez-vous pour consulter les dernières informations."),
+        "record_deleted": ("A platform record was deleted. Sign in to review the activity.",
+                           "Un enregistrement de la plateforme a été supprimé. Connectez-vous pour consulter l'activité."),
+        "user_created": ("A new user account was created. Sign in to review user management.",
+                         "Un nouveau compte utilisateur a été créé. Connectez-vous pour consulter la gestion des utilisateurs."),
+        "user_updated": ("A user account or its permissions were updated.",
+                         "Un compte utilisateur ou ses autorisations ont été mis à jour."),
+    }
+    return generic.get(notification_type, ("A new platform notification is available. Sign in to view details.",
+                                             "Une nouvelle notification de la plateforme est disponible. Connectez-vous pour consulter les détails."))
+
 
 def notify_users(
     db: Session,
@@ -50,14 +158,18 @@ def notify_users(
             User.is_active.is_(True),
         ).all()
     }
+    message_en, message_fr = _localized_message(notification_type, message)
+    title_en, title_fr = NOTIFICATION_TITLE_TRANSLATIONS.get(title_ar, (None, None))
     for user_id in recipients:
         db.add(Notification(
             organization_id=organization_id,
             user_id=user_id,
             title_ar=title_ar,
-            title_en=NOTIFICATION_TITLE_TRANSLATIONS.get(title_ar, (None, None))[0],
-            title_fr=NOTIFICATION_TITLE_TRANSLATIONS.get(title_ar, (None, None))[1],
+            title_en=title_en,
+            title_fr=title_fr,
             message=message,
+            message_en=message_en,
+            message_fr=message_fr,
             notification_type=notification_type,
             is_read=False,
         ))
