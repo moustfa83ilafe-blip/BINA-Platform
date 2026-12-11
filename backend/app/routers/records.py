@@ -99,6 +99,7 @@ def replace_record(
             raise HTTPException(status_code=409, detail="Material inventory or work order relationship is unavailable")
         old_quantity = record.quantity_used
         old_cost = record.unit_cost
+        previous_inventory_quantity = inventory.quantity
         new_quantity = validated.quantity_used
         new_cost = validated.unit_cost
         adjusted_stock = inventory.quantity + old_quantity - new_quantity
@@ -115,6 +116,19 @@ def replace_record(
             WorkOrderMaterial.organization_id == user.organization_id,
         ).scalar() or 0
         work_order.material_cost = (work_order.additional_material_cost or 0) + itemized_total
+        if previous_inventory_quantity > inventory.minimum_quantity and inventory.quantity <= inventory.minimum_quantity:
+            notify_roles(
+                db, user.organization_id, {"admin", "manager"},
+                title_ar="تنبيه انخفاض المخزون",
+                message=f"انخفض رصيد الصنف {inventory.item_code} إلى {inventory.quantity}، والحد الأدنى {inventory.minimum_quantity}.",
+                notification_type="inventory_low_stock",
+            )
+        notify_roles(
+            db, user.organization_id, {"admin", "manager"}, exclude_user_id=user.id,
+            title_ar="تحديث سجل في المنصة",
+            message=f"تم تعديل مواد أمر العمل {work_order.work_order_number}.",
+            notification_type="record_updated",
+        )
         try:
             db.commit()
             db.refresh(record)
