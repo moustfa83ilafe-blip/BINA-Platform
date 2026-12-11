@@ -120,6 +120,8 @@ export type NotificationItem = {
   title_en: string | null;
   title_fr: string | null;
   message: string | null;
+  message_en: string | null;
+  message_fr: string | null;
   notification_type: string | null;
   is_read: boolean;
   created_at: string;
