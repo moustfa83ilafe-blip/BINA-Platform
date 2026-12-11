@@ -56,7 +56,7 @@ def test_low_stock_notification_is_sent_once_when_threshold_is_crossed():
                 building_id=building.id,
                 work_order_number=f"LOW-WO-{suffix}",
                 title_ar="صرف مواد لاختبار التنبيه",
-                work_type="maintenance",
+                work_type="inspection",
                 status="pending",
             )
             db.add(order)
