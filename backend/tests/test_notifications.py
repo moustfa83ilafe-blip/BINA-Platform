@@ -180,3 +180,68 @@ def test_notification_message_bodies_are_localized_and_keep_record_identifiers()
     english, french = _localized_message("record_deleted", "untranslated body")
     assert "record was deleted" in english
     assert "a été supprimé" in french
+
+
+def test_notification_email_is_sent_only_after_commit_and_failure_is_isolated(monkeypatch):
+    from app import notification_service
+    from app.notification_service import notify_users
+
+    suffix = uuid4().hex[:10]
+    sent = []
+    monkeypatch.setattr(notification_service.settings, "smtp_enabled", True)
+    monkeypatch.setattr(
+        notification_service,
+        "_send_notification_email",
+        lambda **kwargs: sent.append(kwargs) or True,
+    )
+    with SessionLocal() as db:
+        organization = Organization(
+            code=f"EMAILNOT-{suffix}", name_ar="اختبار البريد",
+            organization_type="test", is_active=True,
+        )
+        db.add(organization)
+        db.flush()
+        user = User(
+            organization_id=organization.id,
+            full_name_ar="مستلم البريد",
+            email=f"email-{suffix}@example.com",
+            password_hash=hash_password("notification-test-password"),
+            role="admin",
+            preferred_language="fr",
+            is_active=True,
+        )
+        db.add(user)
+        db.flush()
+        created = notify_users(
+            db, organization.id, [user.id],
+            title_ar="طلب صيانة جديد",
+            message="تم تسجيل طلب الصيانة رقم MR-EMAIL: اختبار",
+            notification_type="maintenance_created",
+        )
+        assert created == 1
+        assert sent == []
+        db.commit()
+        assert len(sent) == 1
+        assert sent[0]["recipient"] == user.email
+        assert sent[0]["language"] == "fr"
+        assert sent[0]["title"] == "Nouvelle demande de maintenance"
+
+        db.info.clear()
+        db.query(Notification).filter(Notification.organization_id == organization.id).delete(synchronize_session=False)
+        db.query(AuditLog).filter(AuditLog.organization_id == organization.id).delete(synchronize_session=False)
+        db.query(User).filter(User.organization_id == organization.id).delete(synchronize_session=False)
+        db.query(Organization).filter(Organization.id == organization.id).delete(synchronize_session=False)
+        db.commit()
+
+
+def test_notification_email_delivery_does_not_raise_when_smtp_fails(monkeypatch):
+    from app import notification_service
+
+    monkeypatch.setattr(notification_service.settings, "smtp_enabled", True)
+    monkeypatch.setattr(notification_service.settings, "smtp_username", "sender@example.com")
+    monkeypatch.setattr(notification_service.settings, "smtp_password", "test-secret")
+    monkeypatch.setattr(notification_service.settings, "smtp_from_email", "")
+    monkeypatch.setattr(notification_service.smtplib, "SMTP_SSL", lambda *args, **kwargs: (_ for _ in ()).throw(OSError("offline")))
+    assert notification_service._send_notification_email(
+        "recipient@example.com", "en", "Test", "Test message"
+    ) is False
