@@ -35,7 +35,7 @@ For Brevo, configure these variables on the API web service only after an author
 - `BREVO_SENDER_NAME=BINA Platform`
 - `EMAIL_API_TIMEOUT_SECONDS=10`
 
-Do not put API keys in GitHub, source files, screenshots, or chat. Keep `EMAIL_PROVIDER=disabled` until the provider account and sender verification are complete. The code sends to each active tenant user's own stored email address; it does not redirect all tenants to one global mailbox. A failed email attempt does not undo the in-app notification.
+Do not put API keys in GitHub, source files, screenshots, or chat. Keep `EMAIL_PROVIDER=disabled` until the provider account and sender verification are complete. **Important when no custom domain is available:** Brevo allows sender email verification, but free email domains such as Gmail cannot be authenticated with DKIM/DMARC; Brevo may replace the From address with a Brevo-managed domain, and major mailbox providers may filter or reject unauthenticated mail. Treat this as a limited demonstration path, not reliable branded production email. A domain owned and controlled by the project is needed for proper authentication and a stable BINA sender identity. The code sends to each active tenant user's own stored email address; it does not redirect all tenants to one global mailbox. A failed email attempt does not undo the in-app notification.
 
 ## Deployment steps
 
