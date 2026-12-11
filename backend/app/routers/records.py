@@ -227,6 +227,7 @@ def replace_record(
         raise HTTPException(status_code=404, detail="Record not found")
     previous_status = getattr(record, "status", None)
     previous_assignee = getattr(record, "assigned_to", None)
+    previous_inventory_quantity = getattr(record, "quantity", None)
     try:
         validated = schema.model_validate(payload)
     except ValidationError as exc:
@@ -292,6 +293,14 @@ def replace_record(
                 title_ar="تحديث حالة أمر العمل",
                 message=f"تغيرت حالة أمر العمل رقم {record.work_order_number} إلى: {record.status}",
                 notification_type="work_order_status",
+            )
+    if resource == "inventory" and previous_inventory_quantity is not None:
+        if previous_inventory_quantity > record.minimum_quantity and record.quantity <= record.minimum_quantity:
+            notify_roles(
+                db, user.organization_id, {"admin", "manager"},
+                title_ar="تنبيه انخفاض المخزون",
+                message=f"انخفض رصيد الصنف {record.item_code} إلى {record.quantity}، والحد الأدنى {record.minimum_quantity}.",
+                notification_type="inventory_low_stock",
             )
     if resource not in {"maintenance", "work-orders"}:
         notify_roles(
