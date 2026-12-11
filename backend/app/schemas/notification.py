@@ -14,6 +14,8 @@ class NotificationResponse(BaseModel):
     title_en: str | None = None
     title_fr: str | None = None
     message: str | None = None
+    message_en: str | None = None
+    message_fr: str | None = None
     notification_type: str | None = None
     is_read: bool
     created_at: datetime
