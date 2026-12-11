@@ -188,6 +188,7 @@ def test_notification_email_is_sent_only_after_commit_and_failure_is_isolated(mo
 
     suffix = uuid4().hex[:10]
     sent = []
+    monkeypatch.setattr(notification_service.settings, "email_provider", "smtp")
     monkeypatch.setattr(notification_service.settings, "smtp_enabled", True)
     monkeypatch.setattr(
         notification_service,
@@ -237,6 +238,7 @@ def test_notification_email_is_sent_only_after_commit_and_failure_is_isolated(mo
 def test_notification_email_delivery_does_not_raise_when_smtp_fails(monkeypatch):
     from app import notification_service
 
+    monkeypatch.setattr(notification_service.settings, "email_provider", "smtp")
     monkeypatch.setattr(notification_service.settings, "smtp_enabled", True)
     monkeypatch.setattr(notification_service.settings, "smtp_username", "sender@example.com")
     monkeypatch.setattr(notification_service.settings, "smtp_password", "test-secret")
@@ -244,4 +246,81 @@ def test_notification_email_delivery_does_not_raise_when_smtp_fails(monkeypatch)
     monkeypatch.setattr(notification_service.smtplib, "SMTP_SSL", lambda *args, **kwargs: (_ for _ in ()).throw(OSError("offline")))
     assert notification_service._send_notification_email(
         "recipient@example.com", "en", "Test", "Test message"
+    ) is False
+
+
+
+def test_brevo_email_uses_https_api_and_tenant_recipient(monkeypatch):
+    import json
+    from app import notification_service
+
+    captured = {}
+
+    class FakeResponse:
+        status = 201
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(request, timeout):
+        captured["url"] = request.full_url
+        captured["method"] = request.method
+        captured["headers"] = request.headers
+        captured["payload"] = json.loads(request.data.decode("utf-8"))
+        captured["timeout"] = timeout
+        return FakeResponse()
+
+    monkeypatch.setattr(notification_service.settings, "email_provider", "brevo")
+    monkeypatch.setattr(notification_service.settings, "brevo_api_key", "test-api-key-never-log")
+    monkeypatch.setattr(notification_service.settings, "brevo_sender_email", "verified@example.com")
+    monkeypatch.setattr(notification_service.settings, "brevo_sender_name", "BINA Test")
+    monkeypatch.setattr(notification_service.urllib.request, "urlopen", fake_urlopen)
+
+    sent = notification_service._send_notification_email(
+        "tenant-user@example.com", "en", "Maintenance request", "A new request was created"
+    )
+
+    assert sent is True
+    assert captured["url"] == "https://api.brevo.com/v3/smtp/email"
+    assert captured["method"] == "POST"
+    assert captured["headers"]["Api-key"] == "test-api-key-never-log"
+    assert captured["payload"]["sender"] == {
+        "name": "BINA Test", "email": "verified@example.com"
+    }
+    assert captured["payload"]["to"] == [{"email": "tenant-user@example.com"}]
+    assert captured["payload"]["subject"] == "BINA notification: Maintenance request"
+    assert captured["timeout"] == notification_service.settings.email_api_timeout_seconds
+
+
+def test_brevo_email_failure_is_isolated_and_does_not_log_api_key(monkeypatch, caplog):
+    from app import notification_service
+    import urllib.error
+
+    api_key = "test-api-key-do-not-log"
+    monkeypatch.setattr(notification_service.settings, "email_provider", "brevo")
+    monkeypatch.setattr(notification_service.settings, "brevo_api_key", api_key)
+    monkeypatch.setattr(notification_service.settings, "brevo_sender_email", "verified@example.com")
+
+    def fail_request(*args, **kwargs):
+        raise urllib.error.URLError("network unavailable")
+
+    monkeypatch.setattr(notification_service.urllib.request, "urlopen", fail_request)
+    assert notification_service._send_notification_email(
+        "tenant-user@example.com", "ar", "اختبار", "رسالة"
+    ) is False
+    assert api_key not in caplog.text
+
+
+def test_email_provider_disabled_does_not_attempt_smtp_or_http(monkeypatch):
+    from app import notification_service
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("No email transport should be called")
+
+    monkeypatch.setattr(notification_service.settings, "email_provider", "disabled")
+    monkeypatch.setattr(notification_service.smtplib, "SMTP_SSL", unexpected)
+    monkeypatch.setattr(notification_service.urllib.request, "urlopen", unexpected)
+    assert notification_service._send_notification_email(
+        "tenant-user@example.com", "en", "Test", "Body"
     ) is False
