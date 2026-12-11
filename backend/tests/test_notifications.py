@@ -258,6 +258,8 @@ def test_brevo_email_uses_https_api_and_tenant_recipient(monkeypatch):
 
     class FakeResponse:
         status = 201
+        def getcode(self):
+            return self.status
         def __enter__(self):
             return self
         def __exit__(self, *args):
