@@ -619,7 +619,7 @@ class NotificationEmailOutbox(Base):
         default=uuid.uuid4, server_default=text("gen_random_uuid()")
     )
     organization_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("bina.organizations.id"), nullable=False
+        UUID(as_uuid=True), ForeignKey("bina.organizations.id", ondelete="CASCADE"), nullable=False
     )
     recipient: Mapped[str] = mapped_column(String(254), nullable=False)
     language: Mapped[str] = mapped_column(String(2), nullable=False)
