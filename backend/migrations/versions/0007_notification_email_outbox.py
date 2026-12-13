@@ -34,7 +34,7 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False,
                   server_default=sa.func.now()),
         sa.ForeignKeyConstraint(["organization_id"], ["bina.organizations.id"],
-                                name="fk_notification_email_outbox_org"),
+                                name="fk_notification_email_outbox_org", ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id", name="pk_notification_email_outbox"),
         schema="bina",
     )
