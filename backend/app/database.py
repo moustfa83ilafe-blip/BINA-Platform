@@ -54,6 +54,10 @@ def _validate_tenant_and_role_writes(session, flush_context, instances):
             if not session.info.get("system_notification_write") and obj.user_id != session.info.get("user_id"):
                 raise AuthorizationError("Notifications can only be changed by their recipient")
             continue
+        if model_name == "NotificationEmailOutbox":
+            if obj.organization_id != org_id or not session.info.get("system_notification_write"):
+                raise AuthorizationError("Email jobs must be created by the notification service for the active organization")
+            continue
         if model_name == "AuditLog":
             continue
         if model_name == "Organization":
