@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,7 +11,26 @@ from app.models import Building, Asset, MaintenanceRequest, User
 from app.notification_service import notify_roles
 from app.schemas.maintenance import MaintenanceRequestCreate, MaintenanceRequestResponse
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/maintenance", tags=["Maintenance Requests"])
+
+
+def _log_integrity_error(stage: str, exc: IntegrityError) -> None:
+    """Log database diagnostics only; never log SQL, parameters, or user data."""
+    original = exc.orig
+    diagnostic = getattr(original, "diag", None)
+    constraint_name = getattr(diagnostic, "constraint_name", None)
+    sqlstate = (
+        getattr(original, "sqlstate", None)
+        or getattr(original, "pgcode", None)
+    )
+    logger.error(
+        "Maintenance request integrity error at stage=%s sqlstate=%s constraint=%s",
+        stage,
+        sqlstate or "unknown",
+        constraint_name or "unknown",
+    )
 
 
 @router.post("/", response_model=MaintenanceRequestResponse, status_code=201)
@@ -38,20 +58,30 @@ def create_request(
             raise HTTPException(status_code=404, detail="Asset not found in this building and organization")
     request = MaintenanceRequest(**values)
     db.add(request)
+    stage = "maintenance_request_insert"
     try:
+        # Isolate the request insert from notification writes so the failing
+        # database constraint can be identified precisely in the service logs.
         db.flush()
+
+        stage = "notification_create"
         notify_roles(
             db, request.organization_id, {"admin", "manager", "engineer"},
             title_ar="طلب صيانة جديد",
             message=f"تم تسجيل طلب الصيانة رقم {request.request_number}: {request.title_ar}",
             notification_type="maintenance_created",
         )
+        db.flush()
+
+        stage = "transaction_commit"
         db.commit()
         db.refresh(request)
-    except IntegrityError:
+    except IntegrityError as exc:
+        _log_integrity_error(stage, exc)
         db.rollback()
-        raise HTTPException(status_code=409, detail="Invalid organization, building, asset, or requester relationship")
+        raise HTTPException(status_code=409, detail="Unable to create maintenance request because of a database integrity conflict")
     except SQLAlchemyError:
+        logger.exception("Database error while creating maintenance request at stage=%s", stage)
         db.rollback()
         raise HTTPException(status_code=500, detail="Database error while creating maintenance request")
     return request
