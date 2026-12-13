@@ -13,7 +13,21 @@ async function request<T>(path: string, token: string, init: RequestInit = {}): 
     let message = "تعذر تنفيذ الطلب";
     try {
       const body = await response.json();
-      message = body.detail ?? message;
+      const detail = body?.detail;
+      if (typeof detail === "string") {
+        message = detail;
+      } else if (Array.isArray(detail)) {
+        message = detail.map((item: unknown) => {
+          if (typeof item === "string") return item;
+          if (item && typeof item === "object") {
+            const error = item as { loc?: unknown[]; msg?: unknown };
+            const location = Array.isArray(error.loc) ? error.loc.filter(part => part !== "body").join(".") : "";
+            const description = typeof error.msg === "string" ? error.msg : "Invalid value";
+            return location ? `${location}: ${description}` : description;
+          }
+          return String(item);
+        }).join("؛ ");
+      }
     } catch { /* use fallback */ }
     throw new Error(message);
   }
