@@ -80,8 +80,8 @@ def create_request(
         _log_integrity_error(stage, exc)
         db.rollback()
         raise HTTPException(status_code=409, detail="Unable to create maintenance request because of a database integrity conflict")
-    except SQLAlchemyError:
-        logger.exception("Database error while creating maintenance request at stage=%s", stage)
+    except SQLAlchemyError as exc:
+        logger.error("Database error while creating maintenance request at stage=%s error_type=%s", stage, type(exc).__name__)
         db.rollback()
         raise HTTPException(status_code=500, detail="Database error while creating maintenance request")
     return request
