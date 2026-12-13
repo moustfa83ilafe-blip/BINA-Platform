@@ -33,10 +33,10 @@ def process_one() -> bool:
         job = db.execute(
             select(NotificationEmailOutbox)
             .where(
-                NotificationEmailOutbox.attempts < MAX_ATTEMPTS,
                 or_(
                     and_(
                         NotificationEmailOutbox.status == "queued",
+                        NotificationEmailOutbox.attempts < MAX_ATTEMPTS,
                         NotificationEmailOutbox.available_at <= now,
                     ),
                     and_(
@@ -51,6 +51,12 @@ def process_one() -> bool:
         ).scalar_one_or_none()
         if job is None:
             return False
+        if job.status == "processing" and job.attempts >= MAX_ATTEMPTS:
+            job.status = "failed"
+            job.locked_at = None
+            job.last_error = "retry_limit_exceeded"
+            db.commit()
+            return True
         job.status = "processing"
         job.attempts += 1
         job.locked_at = now
