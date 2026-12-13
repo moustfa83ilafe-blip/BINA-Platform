@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.database import SessionLocal
-from app.models import AuditLog, Notification, Organization, User
+from app.models import AuditLog, Notification, NotificationEmailOutbox, Organization, User
 from app.security import hash_password
 
 client = TestClient(app)
@@ -182,19 +182,10 @@ def test_notification_message_bodies_are_localized_and_keep_record_identifiers()
     assert "a été supprimé" in french
 
 
-def test_notification_email_is_sent_only_after_commit_and_failure_is_isolated(monkeypatch):
-    from app import notification_service
+def test_notification_email_is_persisted_in_outbox_with_notification_transaction():
     from app.notification_service import notify_users
 
     suffix = uuid4().hex[:10]
-    sent = []
-    monkeypatch.setattr(notification_service.settings, "email_provider", "smtp")
-    monkeypatch.setattr(notification_service.settings, "smtp_enabled", True)
-    monkeypatch.setattr(
-        notification_service,
-        "_send_notification_email",
-        lambda **kwargs: sent.append(kwargs) or True,
-    )
     with SessionLocal() as db:
         organization = Organization(
             code=f"EMAILNOT-{suffix}", name_ar="اختبار البريد",
@@ -213,6 +204,11 @@ def test_notification_email_is_sent_only_after_commit_and_failure_is_isolated(mo
         )
         db.add(user)
         db.flush()
+        db.info.update(
+            organization_id=organization.id,
+            user_id=user.id,
+            user_role="admin",
+        )
         created = notify_users(
             db, organization.id, [user.id],
             title_ar="طلب صيانة جديد",
@@ -220,12 +216,21 @@ def test_notification_email_is_sent_only_after_commit_and_failure_is_isolated(mo
             notification_type="maintenance_created",
         )
         assert created == 1
-        assert sent == []
+        # SessionLocal disables autoflush; explicitly flush to verify both rows
+        # are persisted in the same transaction before commit.
+        db.flush()
+        assert db.query(NotificationEmailOutbox).filter_by(
+            organization_id=organization.id
+        ).count() == 1
         db.commit()
-        assert len(sent) == 1
-        assert sent[0]["recipient"] == user.email
-        assert sent[0]["language"] == "fr"
-        assert sent[0]["title"] == "Nouvelle demande de maintenance"
+        job = db.query(NotificationEmailOutbox).filter_by(
+            organization_id=organization.id
+        ).one()
+        assert job.recipient == user.email
+        assert job.language == "fr"
+        assert job.title == "Nouvelle demande de maintenance"
+        assert job.status == "queued"
+        assert job.attempts == 0
 
         db.info.clear()
         db.query(Notification).filter(Notification.organization_id == organization.id).delete(synchronize_session=False)
