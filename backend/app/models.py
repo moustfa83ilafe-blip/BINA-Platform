@@ -606,6 +606,38 @@ class Notification(Base):
     )
 
 
+class NotificationEmailOutbox(Base):
+    """Durable, tenant-scoped email delivery jobs created with the notification transaction."""
+    __tablename__ = "notification_email_outbox"
+    __table_args__ = (
+        Index("idx_notification_email_outbox_due", "status", "available_at", "created_at"),
+        {"schema": "bina"},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True,
+        default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("bina.organizations.id"), nullable=False
+    )
+    recipient: Mapped[str] = mapped_column(String(254), nullable=False)
+    language: Mapped[str] = mapped_column(String(2), nullable=False)
+    title: Mapped[str] = mapped_column(String(250), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'queued'"))
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    available_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    locked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[Optional[str]] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class Attachment(Base):
     __tablename__ = "attachments"
     __table_args__ = (
