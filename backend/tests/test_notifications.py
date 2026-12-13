@@ -204,6 +204,11 @@ def test_notification_email_is_persisted_in_outbox_with_notification_transaction
         )
         db.add(user)
         db.flush()
+        db.info.update(
+            organization_id=organization.id,
+            user_id=user.id,
+            user_role="admin",
+        )
         created = notify_users(
             db, organization.id, [user.id],
             title_ar="طلب صيانة جديد",
@@ -211,6 +216,9 @@ def test_notification_email_is_persisted_in_outbox_with_notification_transaction
             notification_type="maintenance_created",
         )
         assert created == 1
+        # SessionLocal disables autoflush; explicitly flush to verify both rows
+        # are persisted in the same transaction before commit.
+        db.flush()
         assert db.query(NotificationEmailOutbox).filter_by(
             organization_id=organization.id
         ).count() == 1
