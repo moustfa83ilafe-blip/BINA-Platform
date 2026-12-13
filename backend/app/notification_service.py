@@ -7,11 +7,10 @@ import urllib.request
 from email.message import EmailMessage
 from uuid import UUID
 
-from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import Notification, User
+from app.models import Notification, NotificationEmailOutbox, User
 
 
 logger = logging.getLogger(__name__)
@@ -96,16 +95,6 @@ def _send_notification_email(
         # Do not expose credentials or fail the business transaction because email is unavailable.
         logger.warning("BINA SMTP notification delivery failed (%s)", type(exc).__name__)
         return False
-
-
-def _deliver_queued_notification_emails(session: Session) -> None:
-    queued = session.info.pop("notification_email_queue", [])
-    for item in queued:
-        _send_notification_email(**item)
-
-
-# Run only after the database transaction commits. Email transport errors are isolated from DB writes.
-event.listen(Session, "after_commit", _deliver_queued_notification_emails)
 
 
 NOTIFICATION_TITLE_TRANSLATIONS = {
@@ -278,12 +267,17 @@ def notify_users(
         localized_title = {"ar": title_ar, "en": title_en or title_ar, "fr": title_fr or title_ar}[language]
         localized_body = {"ar": message, "en": message_en, "fr": message_fr}[language]
         if user.email:
-            db.info.setdefault("notification_email_queue", []).append({
-                "recipient": user.email,
-                "language": language,
-                "title": localized_title,
-                "message": localized_body,
-            })
+            # Persist the delivery job in the same transaction as the in-app notification.
+            # A separate worker sends it after commit and retries transient failures.
+            db.add(NotificationEmailOutbox(
+                organization_id=organization_id,
+                recipient=user.email,
+                language=language,
+                title=localized_title,
+                message=localized_body,
+                status="queued",
+                attempts=0,
+            ))
     if recipient_rows:
         db.info["system_notification_write"] = True
     return len(recipient_rows)
