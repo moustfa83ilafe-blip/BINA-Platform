@@ -1,8 +1,12 @@
 """Poll the PostgreSQL email outbox and deliver queued BINA notifications.
 
-Run as a separate Render background worker:
+Continuous background worker:
     python -m scripts.email_outbox_worker
+
+Bounded cron invocation (process up to 20 jobs, then exit):
+    python -m scripts.email_outbox_worker --max-jobs 20
 """
+import argparse
 import logging
 import signal
 import time
@@ -93,11 +97,43 @@ def process_one() -> bool:
     return True
 
 
-def main():
+def run_batch(max_jobs: int) -> int:
+    """Process at most max_jobs due messages and return the number handled."""
+    processed = 0
+    while _running and processed < max_jobs:
+        if not process_one():
+            break
+        processed += 1
+    return processed
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Process BINA's durable email outbox.")
+    parser.add_argument(
+        "--max-jobs",
+        type=int,
+        default=None,
+        help="Exit after processing at most this many jobs (for scheduled runs).",
+    )
+    args = parser.parse_args(argv)
+    if args.max_jobs is not None and args.max_jobs < 1:
+        parser.error("--max-jobs must be at least 1")
+
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
-    logger.info("BINA email outbox worker started")
+    logger.info("BINA email outbox processor started")
+
+    if args.max_jobs is not None:
+        try:
+            processed = run_batch(args.max_jobs)
+        except Exception as exc:
+            # Never log payloads, recipient addresses, credentials, or provider response bodies.
+            logger.error("Email outbox batch failed (%s)", type(exc).__name__)
+            return 1
+        logger.info("BINA email outbox batch finished; processed=%s", processed)
+        return 0
+
     while _running:
         try:
             if not process_one():
@@ -107,7 +143,8 @@ def main():
             logger.error("Email outbox worker cycle failed (%s)", type(exc).__name__)
             time.sleep(POLL_SECONDS)
     logger.info("BINA email outbox worker stopped")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
