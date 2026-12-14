@@ -1,3 +1,6 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -5,6 +8,31 @@ from app.config import settings
 from app.database import AuthorizationError
 from app.dependencies import get_current_user
 from app.routers import assets, audit_logs, auth, buildings, contracts, dashboard, health, inventory, maintenance, organizations, records, spaces, users, work_order_materials, work_orders, notifications, attachments, reports
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Use the existing API process for email delivery; no extra Render service."""
+    worker_task = None
+    email_ready = (
+        settings.email_provider.lower() == "brevo"
+        and bool(settings.brevo_api_key.strip())
+        and bool(settings.brevo_sender_email.strip())
+    )
+    if email_ready:
+        from app.email_outbox_runtime import run_email_outbox_worker
+
+        worker_task = asyncio.create_task(run_email_outbox_worker())
+    try:
+        yield
+    finally:
+        if worker_task is not None:
+            worker_task.cancel()
+            try:
+                await worker_task
+            except asyncio.CancelledError:
+                pass
+
 
 production_mode = settings.environment.lower() == "production"
 app = FastAPI(
@@ -14,6 +42,7 @@ app = FastAPI(
     docs_url=None if production_mode else "/docs",
     redoc_url=None if production_mode else "/redoc",
     openapi_url=None if production_mode else "/openapi.json",
+    lifespan=lifespan,
 )
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
